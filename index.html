@@ -22,7 +22,7 @@
   button.primary { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
   button.small { padding: 4px 8px; font-size: 12px; }
   .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 14px; background: var(--card); border-radius: 8px; border: 1px solid var(--border); }
-  .group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
+  .group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; position: relative; }
   label { font-size: 12px; color: var(--sub); font-weight: 600; }
   select, input[type="text"], textarea { padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; width: 100%; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
@@ -32,7 +32,7 @@
   .badge { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
   .yt-badge { position: absolute; top: 8px; left: 8px; background: #cc0000; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
   .body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
-  .tag { background: var(--tag); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+  .tag { background: var(--tag); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 600; display: inline-flex; align-items: center; }
   .title { font-size: 16px; font-weight: 700; }
   .memo { font-size: 13px; color: var(--sub); white-space: pre-wrap; }
   .footer { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--border); }
@@ -58,13 +58,21 @@
   .agent-item:nth-child(odd) { background: rgba(0,0,0,0.03); }
   body.dark .agent-item:nth-child(odd) { background: rgba(255,255,255,0.04); }
   .agent-item.selected { border-color: var(--btn); background: var(--tag); }
-  .agent-item img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; background: #333; }
-  .agent-item .no-img { width: 48px; height: 48px; background: #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 18px; }
+  .agent-item img, .filter-agent-item img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; background: #333; }
+  .agent-item .no-img, .filter-agent-item .no-img { width: 36px; height: 36px; background: #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 14px; }
+  .custom-select { position: relative; }
+  .custom-select-btn { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .custom-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; max-height: 280px; overflow-y: auto; z-index: 50; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .custom-dropdown.open { display: block; }
+  .filter-agent-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; }
+  .filter-agent-item:nth-child(odd) { background: rgba(0,0,0,0.03); }
+  body.dark .filter-agent-item:nth-child(odd) { background: rgba(255,255,255,0.04); }
+  .filter-agent-item:hover { background: var(--tag); }
   #imgViewer { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; justify-content: center; align-items: center; }
   #imgViewer.open { display: flex; }
   #imgViewer img { max-width: 75vw; max-height: 75vh; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
   #imgViewer .close-img { position: absolute; top: 16px; right: 16px; background: rgba(0,0,0,0.6); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; }
-  .small-icon { width: 24px; height: 24px; object-fit: cover; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+  .small-icon { width: 20px; height: 20px; object-fit: cover; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
 </style>
 </head>
 <body>
@@ -82,7 +90,16 @@
 
 <div class="filters">
   <div class="group"><label>マップ</label><select id="fMap" onchange="render()"><option value="">すべて</option></select></div>
-  <div class="group"><label>キャラ</label><select id="fAgent" onchange="render()"><option value="">すべて</option></select></div>
+  <div class="group">
+    <label>キャラ</label>
+    <div class="custom-select" id="fAgentCustom">
+      <button type="button" class="custom-select-btn" onclick="toggleAgentDropdown()">
+        <span id="fAgentDisplay">すべて</span>
+      </button>
+      <div class="custom-dropdown" id="fAgentDropdown"></div>
+    </div>
+    <input type="hidden" id="fAgent" value="">
+  </div>
   <div class="group"><label>スキル</label><select id="fSkill" onchange="render()"><option value="">すべて</option></select></div>
   <div class="group"><label>攻め / 防衛</label><select id="fSide" onchange="render()"><option value="">すべて</option><option value="攻め">攻め</option><option value="防衛">防衛</option></select></div>
   <div class="group" style="justify-content:flex-end;"><button onclick="resetFilters()">リセット</button></div>
@@ -245,14 +262,16 @@ const detailBody = document.getElementById('detailBody');
 const saveBtn = document.getElementById('saveBtn');
 const modalTitle = document.getElementById('modalTitle');
 const agentPicker = document.getElementById('agentPicker');
+const fAgentDisplay = document.getElementById('fAgentDisplay');
+const fAgentDropdown = document.getElementById('fAgentDropdown');
 
 function getMaps() { return [...new Set([...DEFAULT_MAPS, ...customMaps])]; }
 function getAgents() { return [...new Set([...DEFAULT_AGENTS, ...customAgents])]; }
 
 function getSkillsForAgent(agent) {
-  if (!agent) return [];
-  const defaults = (DEFAULT_SKILLS[agent] || []).filter(s => !(deletedSkills[agent] || []).includes(s));
-  const customs = (customSkills[agent] || []).filter(s => !(deletedSkills[agent] || []).includes(s));
+  if (!agent || typeof agent !== 'string') return [];
+  const defaults = Array.isArray(DEFAULT_SKILLS[agent]) ? DEFAULT_SKILLS[agent].filter(s => !(deletedSkills[agent] || []).includes(s)) : [];
+  const customs = Array.isArray(customSkills[agent]) ? customSkills[agent].filter(s => !(deletedSkills[agent] || []).includes(s)) : [];
   return [...new Set([...defaults, ...customs])];
 }
 
@@ -268,13 +287,6 @@ function populateSelects() {
     const val = sel.value;
     sel.innerHTML = sel === fMap ? '<option value="">すべて</option>' : '';
     maps.forEach(m => sel.add(new Option(m, m)));
-    if (val) sel.value = val;
-  });
-
-  [fAgent].forEach(sel => {
-    const val = sel.value;
-    sel.innerHTML = '<option value="">すべて</option>';
-    agents.forEach(a => sel.add(new Option(a, a)));
     if (val) sel.value = val;
   });
 
@@ -296,7 +308,45 @@ function populateSelects() {
 
   updateSkillFilter();
   renderAgentPicker();
+  renderAgentFilterDropdown();
   if (document.getElementById('settingsModal').classList.contains('open')) renderSkillList();
+}
+
+function renderAgentFilterDropdown() {
+  const agents = getAgents();
+  const current = fAgent.value;
+  let html = `<div class="filter-agent-item" onclick="selectFilterAgent('')"><div class="no-img">全</div><span>すべて</span></div>`;
+  html += agents.map(a => {
+    const img = agentImages[a];
+    const initial = a.charAt(0);
+    return `
+      <div class="filter-agent-item" onclick="selectFilterAgent('${esc(a)}')">
+        ${img ? `<img src="${img}" alt="">` : `<div class="no-img">${initial}</div>`}
+        <span>${esc(a)}</span>
+      </div>
+    `;
+  }).join('');
+  fAgentDropdown.innerHTML = html;
+
+  // 表示更新
+  if (!current) {
+    fAgentDisplay.innerHTML = 'すべて';
+  } else {
+    const img = agentImages[current];
+    fAgentDisplay.innerHTML = (img ? `<img src="${img}" class="small-icon">` : '') + esc(current);
+  }
+}
+
+function toggleAgentDropdown() {
+  fAgentDropdown.classList.toggle('open');
+}
+
+function selectFilterAgent(agent) {
+  fAgent.value = agent;
+  fAgentDropdown.classList.remove('open');
+  renderAgentFilterDropdown();
+  updateSkillFilter();
+  render();
 }
 
 function renderAgentPicker() {
@@ -335,20 +385,24 @@ function updateSkillOptions() {
   } else {
     inSkill.disabled = false;
     inSkill.add(new Option('選択してください', ''));
-    skills.forEach(s => {
-      const opt = new Option(s, s);
-      inSkill.add(opt);
-    });
+    skills.forEach(s => inSkill.add(new Option(s, s)));
     if (current && skills.includes(current)) inSkill.value = current;
   }
 }
 
 function updateSkillFilter() {
-  const skills = [...new Set(lineups.map(i => i.skill).filter(Boolean))];
+  const agent = fAgent.value;
+  let skills = [];
+  if (agent) {
+    skills = getSkillsForAgent(agent);
+  } else {
+    skills = [...new Set(lineups.map(i => i.skill).filter(Boolean))];
+  }
   const val = fSkill.value;
   fSkill.innerHTML = '<option value="">すべて</option>';
   skills.sort().forEach(s => fSkill.add(new Option(s, s)));
   if (val && skills.includes(val)) fSkill.value = val;
+  else fSkill.value = '';
 }
 
 function renderSkillList() {
@@ -387,6 +441,12 @@ function init() {
   if (localStorage.getItem('val_theme') === 'dark') document.body.classList.add('dark');
   populateSelects();
   render();
+  // 外側クリックでドロップダウン閉じる
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#fAgentCustom')) {
+      fAgentDropdown.classList.remove('open');
+    }
+  });
 }
 
 function getYtId(url) {
@@ -623,7 +683,10 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 function closeDetail() { detailBody.innerHTML = ''; closeModal('detailModal'); }
 
 function resetFilters() {
-  fMap.value = fAgent.value = fSkill.value = fSide.value = '';
+  fMap.value = fSkill.value = fSide.value = '';
+  fAgent.value = '';
+  renderAgentFilterDropdown();
+  updateSkillFilter();
   render();
 }
 
@@ -806,7 +869,6 @@ function renameSkill(agent, oldName) {
   if (!customSkills[agent]) customSkills[agent] = [];
   if (!customSkills[agent].includes(trimmed)) customSkills[agent].push(trimmed);
 
-  // 画像も移動
   const oldKey = getSkillImageKey(agent, oldName);
   const newKey = getSkillImageKey(agent, trimmed);
   if (skillImages[oldKey]) {
