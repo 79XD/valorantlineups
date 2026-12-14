@@ -48,13 +48,30 @@
   .thumb img { width: 100%; height: 100%; object-fit: cover; }
   .badge { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
   .yt-badge { position: absolute; top: 8px; left: 8px; background: #cc0000; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
-  .fav-btn { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 16px; }
+  .fav-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    padding: 0;
+  }
   .fav-btn.active { color: #ffd700; }
   .body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
   .tag { background: var(--tag); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 600; display: inline-flex; align-items: center; }
   .title { font-size: 16px; font-weight: 700; }
   .memo { font-size: 13px; color: var(--sub); white-space: pre-wrap; }
-  .footer { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--border); }
+  .footer { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--border); min-height: 40px; }
   .del { color: #d9534f; border: none; background: none; padding: 4px; cursor: pointer; }
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; padding: 16px; z-index: 100; }
   .modal.open { display: flex; }
@@ -204,9 +221,12 @@
       <label style="font-size:12px; color:var(--sub);">YouTube URL（任意）</label>
       <input type="text" id="inYt" placeholder="https://youtu.be/..." style="font-size:13px;">
     </div>
-    <div style="display:flex; justify-content:flex-end; gap:8px;">
-      <button onclick="closeModal('addModal')">キャンセル</button>
-      <button class="primary" id="saveBtn" onclick="save()">登録する</button>
+    <div style="display:flex; justify-content:space-between; gap:8px; margin-top:8px;">
+      <button id="deleteBtn" style="display:none; color:#d9534f; border-color:#d9534f;" onclick="delFromEdit()">削除する</button>
+      <div style="display:flex; gap:8px; margin-left:auto;">
+        <button onclick="closeModal('addModal')">キャンセル</button>
+        <button class="primary" id="saveBtn" onclick="save()">登録する</button>
+      </div>
     </div>
   </div>
 </div>
@@ -407,6 +427,7 @@ const modalTitle = document.getElementById('modalTitle');
 const agentPicker = document.getElementById('agentPicker');
 const fAgentDisplay = document.getElementById('fAgentDisplay');
 const fAgentDropdown = document.getElementById('fAgentDropdown');
+const deleteBtn = document.getElementById('deleteBtn');
 
 function getMaps() { return [...new Set([...DEFAULT_MAPS, ...customMaps])]; }
 function getAgents() { return [...new Set([...DEFAULT_AGENTS, ...customAgents])]; }
@@ -678,6 +699,7 @@ function openAdd() {
   currentEditImages = [];
   modalTitle.textContent = '新しい定点を登録';
   saveBtn.textContent = '登録する';
+  deleteBtn.style.display = 'none';
   inTitle.value = inYt.value = inMemo.value = '';
   inAgent.value = '';
   inSkill.innerHTML = '<option value="">キャラを選択してください</option>';
@@ -776,9 +798,10 @@ function render() {
             <span class="tag">${esc(i.side)}</span>
           </div>
           <div class="title">${esc(i.title)}</div>
-          ${i.memo ? `<div class="memo">${esc(i.memo)}</div>` : ''}
         </div>
-        <div class="footer"><button class="del" onclick="del(${i.id})">削除</button></div>
+        <div class="footer">
+          ${i.memo ? `<div class="memo" style="width:100%; text-align:left;">${esc(i.memo)}</div>` : ''}
+        </div>
       </div>
     `;
   }).join('');
@@ -861,6 +884,7 @@ function startEdit(id) {
   currentEditImages = [...(i.images || [])];
   modalTitle.textContent = '定点を編集';
   saveBtn.textContent = '更新する';
+  deleteBtn.style.display = 'block';
 
   inTitle.value = i.title || '';
   inMap.value = i.map || '';
@@ -877,6 +901,18 @@ function startEdit(id) {
 
   closeDetail();
   openModal('addModal');
+}
+
+async function delFromEdit() {
+  if (!editingId) return;
+  if (!confirm('削除しますか？')) return;
+  lineups = lineups.filter(x => x.id !== editingId);
+  await deleteLineupFromDB(editingId);
+  await saveAllLineups(lineups);
+  closeModal('addModal');
+  editingId = null;
+  updateSkillFilter();
+  render();
 }
 
 async function del(id) {
