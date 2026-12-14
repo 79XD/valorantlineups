@@ -29,11 +29,19 @@
   select, input[type="text"], textarea {
     padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border);
     background: var(--bg); color: var(--text); font-size: 14px; width: 100%;
-    appearance: auto; -webkit-appearance: auto; transition: border-color 0.15s;
+    appearance: none; -webkit-appearance: none; -moz-appearance: none;
+    transition: border-color 0.15s;
   }
   select:focus, input:focus, textarea:focus { outline: none; border-color: var(--btn); }
-  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; padding-right: 28px; }
-  body.dark select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); }
+  select, .custom-select-btn {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 32px;
+  }
+  body.dark select, body.dark .custom-select-btn {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
   .thumb { width: 100%; height: 170px; background: #000; position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #888; font-size: 13px; }
@@ -67,7 +75,7 @@
   .agent-item img, .filter-agent-item img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; background: #333; }
   .agent-item .no-img, .filter-agent-item .no-img { width: 36px; height: 36px; background: #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 14px; }
   .custom-select { position: relative; }
-  .custom-select-btn { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .custom-select-btn { width: 100%; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; }
   .custom-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; max-height: 280px; overflow-y: auto; z-index: 50; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
   .custom-dropdown.open { display: block; }
   .filter-agent-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; }
@@ -130,13 +138,6 @@
   <div class="group"><label>スキル</label><select id="fSkill" onchange="render()"><option value="">すべて</option></select></div>
   <div class="group"><label>攻め / 防衛</label><select id="fSide" onchange="render()"><option value="">すべて</option><option value="攻め">攻め</option><option value="防衛">防衛</option></select></div>
   <div class="group"><label>お気に入り</label><select id="fFav" onchange="render()"><option value="">すべて</option><option value="1">お気に入りのみ</option></select></div>
-  <div class="group"><label>並び替え</label>
-    <select id="fSort" onchange="render()">
-      <option value="new">新しい順</option>
-      <option value="old">古い順</option>
-      <option value="fav">お気に入り優先</option>
-    </select>
-  </div>
 </div>
 
 <div class="grid" id="grid"></div>
@@ -360,7 +361,6 @@ const fSkill = document.getElementById('fSkill');
 const fSide = document.getElementById('fSide');
 const fFav = document.getElementById('fFav');
 const fSearch = document.getElementById('fSearch');
-const fSort = document.getElementById('fSort');
 const inMap = document.getElementById('inMap');
 const inAgent = document.getElementById('inAgent');
 const inSkill = document.getElementById('inSkill');
@@ -709,24 +709,14 @@ async function save() {
 
 function render() {
   const search = (fSearch.value || '').toLowerCase();
-  let list = lineups.filter(i =>
+  const list = lineups.filter(i =>
     (!fMap.value || i.map === fMap.value) &&
     (!fAgent.value || i.agent === fAgent.value) &&
     (!fSkill.value || i.skill === fSkill.value) &&
     (!fSide.value || i.side === fSide.value) &&
     (!fFav.value || (fFav.value === '1' && i.isFavorite)) &&
     (!search || (i.title || '').toLowerCase().includes(search) || (i.memo || '').toLowerCase().includes(search))
-  );
-
-  // 並び替え
-  const sortType = fSort.value;
-  if (sortType === 'old') {
-    list = list.sort((a, b) => (a.id || 0) - (b.id || 0));
-  } else if (sortType === 'fav') {
-    list = list.sort((a, b) => (b.isFavorite - a.isFavorite) || ((b.id || 0) - (a.id || 0)));
-  } else {
-    list = list.sort((a, b) => (b.id || 0) - (a.id || 0));
-  }
+  ).sort((a, b) => (b.id || 0) - (a.id || 0));
 
   if (!list.length) {
     grid.innerHTML = '<div class="empty">定点データがありません。<br>「＋ 定点を追加」から登録してください。</div>';
@@ -877,7 +867,6 @@ function resetFilters() {
   fMap.value = fSkill.value = fSide.value = fFav.value = '';
   fSearch.value = '';
   fAgent.value = '';
-  if (fSort) fSort.value = 'new';
   renderAgentFilterDropdown();
   updateSkillFilter();
   render();
