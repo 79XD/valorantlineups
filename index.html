@@ -24,13 +24,21 @@
   .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 14px; background: var(--card); border-radius: 8px; border: 1px solid var(--border); }
   .group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; position: relative; }
   label { font-size: 12px; color: var(--sub); font-weight: 600; }
-  select, input[type="text"], textarea { padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; width: 100%; }
+  select, input[type="text"], textarea {
+    padding: 8px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 14px; width: 100%;
+    appearance: auto; -webkit-appearance: auto;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; padding-right: 28px; }
+  body.dark select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
   .thumb { width: 100%; height: 170px; background: #000; position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #888; font-size: 13px; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; }
   .badge { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
   .yt-badge { position: absolute; top: 8px; left: 8px; background: #cc0000; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+  .fav-btn { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 16px; }
+  .fav-btn.active { color: #ffd700; }
   .body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
   .tag { background: var(--tag); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 600; display: inline-flex; align-items: center; }
   .title { font-size: 16px; font-weight: 700; }
@@ -41,22 +49,17 @@
   .modal.open { display: flex; }
   .modal-box { background: var(--bg); color: var(--text); padding: 20px; border-radius: 10px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
   .modal-lg { max-width: 880px; }
-  .video-small { position: relative; width: 100%; max-width: 420px; margin: 16px auto 0; padding-top: 236px; background: #000; border-radius: 8px; overflow: hidden; }
-  .video-small iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
   .imgs img { width: 100%; border-radius: 6px; border: 1px solid var(--border); cursor: zoom-in; }
   .empty { text-align: center; padding: 50px; color: var(--sub); grid-column: 1 / -1; }
   .row { display: flex; gap: 8px; align-items: flex-end; }
   .row .group { flex: 1; }
   .hint { font-size: 12px; color: var(--sub); }
-  .skill-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
-  .skill-item:nth-child(odd) { background: rgba(0,0,0,0.03); }
-  body.dark .skill-item:nth-child(odd) { background: rgba(255,255,255,0.04); }
-  .skill-item:last-child { border-bottom: none; }
+  .skill-item, .custom-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .skill-item:nth-child(odd), .custom-item:nth-child(odd) { background: rgba(0,0,0,0.03); }
+  body.dark .skill-item:nth-child(odd), body.dark .custom-item:nth-child(odd) { background: rgba(255,255,255,0.04); }
   .agent-picker { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--border); border-radius: 6px; }
   .agent-item { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 6px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; text-align: center; font-size: 11px; }
-  .agent-item:nth-child(odd) { background: rgba(0,0,0,0.03); }
-  body.dark .agent-item:nth-child(odd) { background: rgba(255,255,255,0.04); }
   .agent-item.selected { border-color: var(--btn); background: var(--tag); }
   .agent-item img, .filter-agent-item img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; background: #333; }
   .agent-item .no-img, .filter-agent-item .no-img { width: 36px; height: 36px; background: #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 14px; }
@@ -65,14 +68,30 @@
   .custom-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; max-height: 280px; overflow-y: auto; z-index: 50; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
   .custom-dropdown.open { display: block; }
   .filter-agent-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; }
-  .filter-agent-item:nth-child(odd) { background: rgba(0,0,0,0.03); }
-  body.dark .filter-agent-item:nth-child(odd) { background: rgba(255,255,255,0.04); }
   .filter-agent-item:hover { background: var(--tag); }
-  #imgViewer { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; justify-content: center; align-items: center; }
+  #imgViewer {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+    z-index: 300; justify-content: center; align-items: center;
+  }
   #imgViewer.open { display: flex; }
-  #imgViewer img { max-width: 75vw; max-height: 75vh; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
-  #imgViewer .close-img { position: absolute; top: 16px; right: 16px; background: rgba(0,0,0,0.6); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  #imgViewer img {
+    width: 75vw;
+    height: auto;
+    max-height: 75vh;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+  }
+  #imgViewer .close-img {
+    position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.7);
+    color: #fff; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-size: 15px; z-index: 301;
+  }
   .small-icon { width: 20px; height: 20px; object-fit: cover; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+  .img-preview-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .img-preview-item { position: relative; width: 100px; }
+  .img-preview-item img { width: 100%; height: 70px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); }
+  .img-preview-btns { display: flex; gap: 2px; margin-top: 2px; justify-content: center; }
+  .search-group { min-width: 200px; }
 </style>
 </head>
 <body>
@@ -89,6 +108,7 @@
 </header>
 
 <div class="filters">
+  <div class="group search-group"><label>検索</label><input type="text" id="fSearch" placeholder="タイトル・メモ" oninput="render()"></div>
   <div class="group"><label>マップ</label><select id="fMap" onchange="render()"><option value="">すべて</option></select></div>
   <div class="group">
     <label>キャラ</label>
@@ -102,6 +122,7 @@
   </div>
   <div class="group"><label>スキル</label><select id="fSkill" onchange="render()"><option value="">すべて</option></select></div>
   <div class="group"><label>攻め / 防衛</label><select id="fSide" onchange="render()"><option value="">すべて</option><option value="攻め">攻め</option><option value="防衛">防衛</option></select></div>
+  <div class="group"><label>お気に入り</label><select id="fFav" onchange="render()"><option value="">すべて</option><option value="1">お気に入りのみ</option></select></div>
   <div class="group" style="justify-content:flex-end;"><button onclick="resetFilters()">リセット</button></div>
 </div>
 
@@ -131,6 +152,10 @@
     <div class="group"><label>画像①：立ち位置</label><input type="file" id="inImg1" accept="image/*"></div>
     <div class="group"><label>画像②：エイム・目印（任意）</label><input type="file" id="inImg2" accept="image/*"></div>
     <div class="group"><label>画像③：着弾点・結果（任意）</label><input type="file" id="inImg3" accept="image/*"></div>
+    <div id="imgPreviewContainer" class="group" style="display:none;">
+      <label>現在の画像（並び替え・削除）</label>
+      <div id="imgPreviewList" class="img-preview-list"></div>
+    </div>
     <div class="group"><label>メモ</label><textarea id="inMemo" rows="3" placeholder="例：2チャージ、ジャンプ撃ち"></textarea></div>
     <div class="group">
       <label style="font-size:12px; color:var(--sub);">YouTube URL（任意）</label>
@@ -166,6 +191,7 @@
         <button onclick="addCustomMap()">追加</button>
       </div>
     </div>
+    <div id="customMapList"></div>
 
     <hr style="border:none; border-top:1px solid var(--border); margin:8px 0;">
 
@@ -175,6 +201,7 @@
       <input type="text" id="newAgentSkills" placeholder="スキル名をカンマ区切りで（例：スモーク,モロトフ）">
       <button onclick="addCustomAgent()">キャラを追加</button>
     </div>
+    <div id="customAgentList"></div>
 
     <hr style="border:none; border-top:1px solid var(--border); margin:8px 0;">
 
@@ -206,7 +233,7 @@
 
 <script>
 const DEFAULT_MAPS = ["アセント","バインド","ヘイヴン","スプリット","アイスボックス","ブリーズ","フラクチャー","パール","ロータス","サンセット","アビス"];
-const DEFAULT_AGENTS = ["アストラ","ヴァイパー","ヴァイス","オーメン","KAY/O","キルジョイ","クローヴ","ゲッコー","サイファー","ジェット","スカイ","セージ","ソーヴァ","チェンバー","デッドロック","ネオン","ハーバー","フェイド","フェニックス","ブリーチ","ブリムストーン","ヨル","レイズ","レイナ","ウェイレイ","テホ"];
+const DEFAULT_AGENTS = ["アストラ","ヴァイパー","ヴァイス","オーメン","KAY/O","キルジョイ","クローヴ","ゲッコー","サイファー","ジェット","スカイ","セージ","ソーヴァ","チェンバー","デッドロック","ネオン","ハーバー","フェイド","フェニックス","ブリーチ","ブリムストーン","ヨル","レイズ","レイナ","ウェイレイ","テホ","アイソ","ヴィトー","ミクス","ハッシュ"];
 
 const DEFAULT_SKILLS = {
   "ソーヴァ": ["ショックダート", "リコンボルト", "オウルドローン", "ハンターズフューリー"],
@@ -230,10 +257,16 @@ const DEFAULT_SKILLS = {
   "ゲッコー": ["ウィングマン", "ディジー", "モッシュピット", "スラッシュ"],
   "デッドロック": ["グラヴィネット", "ソニックセンサー", "バリアメッシュ", "アニヒレーション"],
   "クローヴ": ["ピックミーアップ", "メディテート", "ラーカー", "ノットデッドイエット"],
-  "ヴァイス": ["シアー", "アークライズ", "トールマン", "オン・スルー"]
+  "ヴァイス": ["シアー", "アークローズ", "レイザーヴァイン", "スティールガーデン"],
+  "テホ": ["ステルスドローン", "スペシャルデリバリー", "ガイデッドサルヴォ", "アルマゲドン"],
+  "ウェイレイ": ["サチュレート", "ライトスピード", "リフラクト", "コンバージェントパス"],
+  "アイソ": ["コンティンジェンシー", "アンダーカット", "ダブルタップ", "キルコントラクト"],
+  "ヴィトー": ["クロスカット", "チョークホールド", "インターセプター", "エボリューション"],
+  "ミクス": ["スモーク", "ヒール", "バリア", "アルティメット"],
+  "ハッシュ": ["フロー", "フラッシュバルブ", "ディスプレイスメント", "サスペンション"]
 };
 
-let lineups = JSON.parse(localStorage.getItem('val_lineups') || '[]');
+let lineups = [];
 let customMaps = JSON.parse(localStorage.getItem('val_custom_maps') || '[]');
 let customAgents = JSON.parse(localStorage.getItem('val_custom_agents') || '[]');
 let customSkills = JSON.parse(localStorage.getItem('val_custom_skills') || '{}');
@@ -242,11 +275,78 @@ let agentImages = JSON.parse(localStorage.getItem('val_agent_images') || '{}');
 let skillImages = JSON.parse(localStorage.getItem('val_skill_images') || '{}');
 
 let editingId = null;
+let currentEditImages = [];
+
+const DB_NAME = 'valorant_lineups_db';
+const DB_VERSION = 1;
+const STORE_NAME = 'lineups';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function loadLineups() {
+  try {
+    const db = await openDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        let data = req.result || [];
+        if (data.length === 0) {
+          const old = JSON.parse(localStorage.getItem('val_lineups') || '[]');
+          if (old.length) {
+            data = old;
+            saveAllLineups(data);
+          }
+        }
+        resolve(data.sort((a, b) => (b.id || 0) - (a.id || 0)));
+      };
+      req.onerror = () => resolve([]);
+    });
+  } catch {
+    return JSON.parse(localStorage.getItem('val_lineups') || '[]');
+  }
+}
+
+async function saveAllLineups(data) {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    store.clear();
+    data.forEach(item => store.put(item));
+  } catch (e) {
+    console.warn('IndexedDB save failed, fallback to localStorage', e);
+    try { localStorage.setItem('val_lineups', JSON.stringify(data)); } catch {}
+  }
+}
+
+async function deleteLineupFromDB(id) {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(id);
+  } catch {}
+}
 
 const fMap = document.getElementById('fMap');
 const fAgent = document.getElementById('fAgent');
 const fSkill = document.getElementById('fSkill');
 const fSide = document.getElementById('fSide');
+const fFav = document.getElementById('fFav');
+const fSearch = document.getElementById('fSearch');
 const inMap = document.getElementById('inMap');
 const inAgent = document.getElementById('inAgent');
 const inSkill = document.getElementById('inSkill');
@@ -309,7 +409,29 @@ function populateSelects() {
   updateSkillFilter();
   renderAgentPicker();
   renderAgentFilterDropdown();
+  renderCustomLists();
   if (document.getElementById('settingsModal').classList.contains('open')) renderSkillList();
+}
+
+function renderCustomLists() {
+  const mapList = document.getElementById('customMapList');
+  const agentList = document.getElementById('customAgentList');
+  if (mapList) {
+    mapList.innerHTML = customMaps.length ? customMaps.map(m => `
+      <div class="custom-item">
+        <span>${esc(m)}</span>
+        <button class="small" style="color:#d9534f;" onclick="deleteCustomMap('${esc(m)}')">削除</button>
+      </div>
+    `).join('') : '<div class="hint">カスタムマップなし</div>';
+  }
+  if (agentList) {
+    agentList.innerHTML = customAgents.length ? customAgents.map(a => `
+      <div class="custom-item">
+        <span>${esc(a)}</span>
+        <button class="small" style="color:#d9534f;" onclick="deleteCustomAgent('${esc(a)}')">削除</button>
+      </div>
+    `).join('') : '<div class="hint">カスタムキャラなし</div>';
+  }
 }
 
 function renderAgentFilterDropdown() {
@@ -328,7 +450,6 @@ function renderAgentFilterDropdown() {
   }).join('');
   fAgentDropdown.innerHTML = html;
 
-  // 表示更新
   if (!current) {
     fAgentDisplay.innerHTML = 'すべて';
   } else {
@@ -437,11 +558,11 @@ function renderSkillList() {
   }).join('');
 }
 
-function init() {
+async function init() {
   if (localStorage.getItem('val_theme') === 'dark') document.body.classList.add('dark');
+  lineups = await loadLineups();
   populateSelects();
   render();
-  // 外側クリックでドロップダウン閉じる
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#fAgentCustom')) {
       fAgentDropdown.classList.remove('open');
@@ -462,11 +583,12 @@ function compress(file) {
       const img = new Image();
       img.onload = () => {
         const c = document.createElement('canvas');
-        const scale = Math.min(1, 400 / img.width);
+        const maxW = 1200; // 大きく表示できるように上げた
+        const scale = Math.min(1, maxW / img.width);
         c.width = img.width * scale;
         c.height = img.height * scale;
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        res(c.toDataURL('image/jpeg', 0.8));
+        res(c.toDataURL('image/jpeg', 0.85));
       };
       img.src = e.target.result;
     };
@@ -474,8 +596,41 @@ function compress(file) {
   });
 }
 
+function renderImgPreview() {
+  const container = document.getElementById('imgPreviewContainer');
+  const list = document.getElementById('imgPreviewList');
+  if (!currentEditImages.length) {
+    container.style.display = 'none';
+    return;
+  }
+  container.style.display = 'block';
+  list.innerHTML = currentEditImages.map((src, idx) => `
+    <div class="img-preview-item">
+      <img src="${src}" alt="">
+      <div class="img-preview-btns">
+        <button class="small" onclick="moveImage(${idx}, -1)" ${idx===0?'disabled':''}>↑</button>
+        <button class="small" onclick="moveImage(${idx}, 1)" ${idx===currentEditImages.length-1?'disabled':''}>↓</button>
+        <button class="small" style="color:#d9534f;" onclick="removeImage(${idx})">×</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function moveImage(idx, dir) {
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= currentEditImages.length) return;
+  [currentEditImages[idx], currentEditImages[newIdx]] = [currentEditImages[newIdx], currentEditImages[idx]];
+  renderImgPreview();
+}
+
+function removeImage(idx) {
+  currentEditImages.splice(idx, 1);
+  renderImgPreview();
+}
+
 function openAdd() {
   editingId = null;
+  currentEditImages = [];
   modalTitle.textContent = '新しい定点を登録';
   saveBtn.textContent = '登録する';
   inTitle.value = inYt.value = inMemo.value = '';
@@ -483,6 +638,7 @@ function openAdd() {
   inSkill.innerHTML = '<option value="">キャラを選択してください</option>';
   inSkill.disabled = true;
   inImg1.value = inImg2.value = inImg3.value = '';
+  renderImgPreview();
   renderAgentPicker();
   openModal('addModal');
 }
@@ -495,14 +651,12 @@ async function save() {
   const f1 = inImg1.files[0], f2 = inImg2.files[0], f3 = inImg3.files[0];
   const hasNewImages = f1 || f2 || f3;
 
-  if (!editingId && !f1 && !ytId) return alert('画像①かYouTube URLのどちらかを入力してください');
+  if (!editingId && !f1 && !ytId && !currentEditImages.length) return alert('画像かYouTube URLのどちらかを入力してください');
 
-  let images = [];
+  let images = [...currentEditImages];
   if (hasNewImages) {
-    images = (await Promise.all([compress(f1), compress(f2), compress(f3)])).filter(Boolean);
-  } else if (editingId) {
-    const old = lineups.find(x => x.id === editingId);
-    images = old ? old.images : [];
+    const newImgs = (await Promise.all([compress(f1), compress(f2), compress(f3)])).filter(Boolean);
+    images = images.concat(newImgs);
   }
 
   const data = {
@@ -513,7 +667,8 @@ async function save() {
     side: inSide.value,
     ytId: ytId || null,
     memo: inMemo.value.trim(),
-    images
+    images,
+    isFavorite: editingId ? (lineups.find(x => x.id === editingId)?.isFavorite || false) : false
   };
 
   if (editingId) {
@@ -527,25 +682,24 @@ async function save() {
     lineups.unshift(data);
   }
 
-  try {
-    localStorage.setItem('val_lineups', JSON.stringify(lineups));
-  } catch {
-    if (!editingId) lineups.shift();
-    return alert('容量上限です。バックアップ後に古いデータを削除してください');
-  }
+  await saveAllLineups(lineups);
 
   closeModal('addModal');
   editingId = null;
+  currentEditImages = [];
   populateSelects();
   render();
 }
 
 function render() {
+  const search = (fSearch.value || '').toLowerCase();
   const list = lineups.filter(i =>
     (!fMap.value || i.map === fMap.value) &&
     (!fAgent.value || i.agent === fAgent.value) &&
     (!fSkill.value || i.skill === fSkill.value) &&
-    (!fSide.value || i.side === fSide.value)
+    (!fSide.value || i.side === fSide.value) &&
+    (!fFav.value || (fFav.value === '1' && i.isFavorite)) &&
+    (!search || (i.title || '').toLowerCase().includes(search) || (i.memo || '').toLowerCase().includes(search))
   );
 
   if (!list.length) {
@@ -567,6 +721,7 @@ function render() {
           ${thumb ? `<img src="${thumb}" alt="">` : 'プレビューなし'}
           ${i.ytId ? '<span class="yt-badge">▶</span>' : ''}
           <span class="badge">${badge}</span>
+          <button class="fav-btn ${i.isFavorite ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite(${i.id})">${i.isFavorite ? '★' : '☆'}</button>
         </div>
         <div class="body">
           <div class="tags">
@@ -584,6 +739,15 @@ function render() {
   }).join('');
 }
 
+function toggleFavorite(id) {
+  const item = lineups.find(x => x.id === id);
+  if (item) {
+    item.isFavorite = !item.isFavorite;
+    saveAllLineups(lineups);
+    render();
+  }
+}
+
 function openDetail(id) {
   const i = lineups.find(x => x.id === id);
   if (!i) return;
@@ -592,16 +756,6 @@ function openDetail(id) {
   const agentImg = agentImages[i.agent];
   const skillKey = getSkillImageKey(i.agent, i.skill);
   const skillImg = skillImages[skillKey];
-
-  const videoHtml = i.ytId ? `
-    <div class="video-small">
-      <iframe 
-        src="https://www.youtube.com/embed/${i.ytId}?rel=0&modestbranding=1&playsinline=1" 
-        allowfullscreen 
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share">
-      </iframe>
-    </div>
-  ` : '';
 
   const imagesHtml = i.images.length ? `
     <div class="imgs">
@@ -616,8 +770,9 @@ function openDetail(id) {
 
   detailBody.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3>${esc(i.title)}</h3>
+      <h3>${esc(i.title)} ${i.isFavorite ? '★' : ''}</h3>
       <div>
+        <button onclick="toggleFavorite(${i.id}); openDetail(${i.id})">${i.isFavorite ? 'お気に入り解除' : 'お気に入り'}</button>
         <button onclick="startEdit(${i.id})">編集</button>
         <button onclick="closeDetail()">閉じる</button>
       </div>
@@ -630,14 +785,14 @@ function openDetail(id) {
     </div>
     ${i.memo ? `<div class="memo" style="margin-bottom:16px;">${esc(i.memo)}</div>` : ''}
     ${imagesHtml}
-    ${videoHtml}
   `;
 
   openModal('detailModal');
 }
 
 function openImgViewer(src) {
-  document.getElementById('viewerImg').src = src;
+  const img = document.getElementById('viewerImg');
+  img.src = src;
   document.getElementById('imgViewer').classList.add('open');
 }
 
@@ -651,6 +806,7 @@ function startEdit(id) {
   if (!i) return;
 
   editingId = id;
+  currentEditImages = [...(i.images || [])];
   modalTitle.textContent = '定点を編集';
   saveBtn.textContent = '更新する';
 
@@ -665,15 +821,17 @@ function startEdit(id) {
   renderAgentPicker();
   updateSkillOptions();
   if (i.skill) inSkill.value = i.skill;
+  renderImgPreview();
 
   closeDetail();
   openModal('addModal');
 }
 
-function del(id) {
+async function del(id) {
   if (!confirm('削除しますか？')) return;
   lineups = lineups.filter(x => x.id !== id);
-  localStorage.setItem('val_lineups', JSON.stringify(lineups));
+  await deleteLineupFromDB(id);
+  await saveAllLineups(lineups);
   updateSkillFilter();
   render();
 }
@@ -683,7 +841,8 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 function closeDetail() { detailBody.innerHTML = ''; closeModal('detailModal'); }
 
 function resetFilters() {
-  fMap.value = fSkill.value = fSide.value = '';
+  fMap.value = fSkill.value = fSide.value = fFav.value = '';
+  fSearch.value = '';
   fAgent.value = '';
   renderAgentFilterDropdown();
   updateSkillFilter();
@@ -726,7 +885,7 @@ function importData(e) {
   const file = e.target.files[0];
   if (!file) return;
   const r = new FileReader();
-  r.onload = ev => {
+  r.onload = async ev => {
     try {
       const data = JSON.parse(ev.target.result);
       if (Array.isArray(data)) {
@@ -748,7 +907,7 @@ function importData(e) {
       } else {
         return alert('正しい形式ではありません');
       }
-      localStorage.setItem('val_lineups', JSON.stringify(lineups));
+      await saveAllLineups(lineups);
       populateSelects();
       render();
       alert('復元しました');
@@ -769,6 +928,7 @@ function openSettings() {
   setTimeout(() => {
     renderSkillList();
     updateAgentImagePreview();
+    renderCustomLists();
   }, 50);
 }
 
@@ -782,6 +942,13 @@ function addCustomMap() {
   document.getElementById('newMap').value = '';
   populateSelects();
   alert('追加しました');
+}
+
+function deleteCustomMap(name) {
+  if (!confirm(`マップ「${name}」を削除しますか？`)) return;
+  customMaps = customMaps.filter(m => m !== name);
+  localStorage.setItem('val_custom_maps', JSON.stringify(customMaps));
+  populateSelects();
 }
 
 function addCustomAgent() {
@@ -807,6 +974,13 @@ function addCustomAgent() {
   document.getElementById('newAgentSkills').value = '';
   populateSelects();
   alert('追加しました');
+}
+
+function deleteCustomAgent(name) {
+  if (!confirm(`キャラ「${name}」を削除しますか？`)) return;
+  customAgents = customAgents.filter(a => a !== name);
+  localStorage.setItem('val_custom_agents', JSON.stringify(customAgents));
+  populateSelects();
 }
 
 function addSkillToAgent() {
@@ -880,7 +1054,7 @@ function renameSkill(agent, oldName) {
   lineups.forEach(l => {
     if (l.agent === agent && l.skill === oldName) l.skill = trimmed;
   });
-  localStorage.setItem('val_lineups', JSON.stringify(lineups));
+  saveAllLineups(lineups);
   localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
   localStorage.setItem('val_deleted_skills', JSON.stringify(deletedSkills));
 
