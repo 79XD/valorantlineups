@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VALORANT 定点管理</title>
+<style>
+  :root {
+    --bg: #ffffff; --card: #f8f9fa; --text: #111111; --sub: #666666;
+    --border: #e0e0e0; --btn: #111111; --btn-text: #ffffff; --tag: #eeeeee;
+  }
+  body.dark {
+    --bg: #121212; --card: #1e1e1e; --text: #f0f0f0; --sub: #aaaaaa;
+    --border: #333333; --btn: #ffffff; --btn-text: #111111; --tag: #2c2c2c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 24px; max-width: 1100px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px; gap: 10px; flex-wrap: wrap; }
+  h1 { font-size: 20px; letter-spacing: 0.05em; }
+  .actions, .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--text); padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+  button.primary { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
+  button.small { padding: 4px 8px; font-size: 12px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 14px; background: var(--card); border-radius: 8px; border: 1px solid var(--border); }
+  .group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
+  label { font-size: 12px; color: var(--sub); font-weight: 600; }
+  select, input[type="text"], textarea { padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; width: 100%; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+  .thumb { width: 100%; height: 170px; background: #000; position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #888; font-size: 13px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .badge { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
+  .yt-badge { position: absolute; top: 8px; left: 8px; background: #cc0000; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+  .body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .tag { background: var(--tag); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+  .title { font-size: 16px; font-weight: 700; }
+  .memo { font-size: 13px; color: var(--sub); white-space: pre-wrap; }
+  .footer { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--border); }
+  .del { color: #d9534f; border: none; background: none; padding: 4px; cursor: pointer; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; padding: 16px; z-index: 100; }
+  .modal.open { display: flex; }
+  .modal-box { background: var(--bg); color: var(--text); padding: 20px; border-radius: 10px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .modal-lg { max-width: 880px; }
+  .video-small { position: relative; width: 100%; max-width: 420px; margin: 16px auto 0; padding-top: 236px; background: #000; border-radius: 8px; overflow: hidden; }
+  .video-small iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .imgs img { width: 100%; border-radius: 6px; border: 1px solid var(--border); cursor: zoom-in; }
+  .empty { text-align: center; padding: 50px; color: var(--sub); grid-column: 1 / -1; }
+  .row { display: flex; gap: 8px; align-items: flex-end; }
+  .row .group { flex: 1; }
+  .hint { font-size: 12px; color: var(--sub); }
+  .skill-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .skill-item:nth-child(odd) { background: rgba(0,0,0,0.03); }
+  body.dark .skill-item:nth-child(odd) { background: rgba(255,255,255,0.04); }
+  .skill-item:last-child { border-bottom: none; }
+  .agent-picker { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--border); border-radius: 6px; }
+  .agent-item { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 6px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; text-align: center; font-size: 11px; }
+  .agent-item:nth-child(odd) { background: rgba(0,0,0,0.03); }
+  body.dark .agent-item:nth-child(odd) { background: rgba(255,255,255,0.04); }
+  .agent-item.selected { border-color: var(--btn); background: var(--tag); }
+  .agent-item img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; background: #333; }
+  .agent-item .no-img { width: 48px; height: 48px; background: #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 18px; }
+  #imgViewer { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; justify-content: center; align-items: center; }
+  #imgViewer.open { display: flex; }
+  #imgViewer img { max-width: 75vw; max-height: 75vh; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+  #imgViewer .close-img { position: absolute; top: 16px; right: 16px; background: rgba(0,0,0,0.6); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  .small-icon { width: 24px; height: 24px; object-fit: cover; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>VALORANT LINEUPS</h1>
+  <div class="actions">
+    <button onclick="toggleTheme()">白 / 黒 切替</button>
+    <button onclick="openSettings()">設定</button>
+    <button onclick="exportData()">保存(バックアップ)</button>
+    <button onclick="document.getElementById('imp').click()">復元</button>
+    <input type="file" id="imp" accept=".json" style="display:none" onchange="importData(event)">
+    <button class="primary" onclick="openAdd()">＋ 定点を追加</button>
+  </div>
+</header>
+
+<div class="filters">
+  <div class="group"><label>マップ</label><select id="fMap" onchange="render()"><option value="">すべて</option></select></div>
+  <div class="group"><label>キャラ</label><select id="fAgent" onchange="render()"><option value="">すべて</option></select></div>
+  <div class="group"><label>スキル</label><select id="fSkill" onchange="render()"><option value="">すべて</option></select></div>
+  <div class="group"><label>攻め / 防衛</label><select id="fSide" onchange="render()"><option value="">すべて</option><option value="攻め">攻め</option><option value="防衛">防衛</option></select></div>
+  <div class="group" style="justify-content:flex-end;"><button onclick="resetFilters()">リセット</button></div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<!-- 追加/編集モーダル -->
+<div class="modal" id="addModal">
+  <div class="modal-box">
+    <h3 id="modalTitle">新しい定点を登録</h3>
+    <div class="group"><label>タイトル</label><input type="text" id="inTitle" placeholder="例：Aサイト裏モロトフ"></div>
+    <div class="group">
+      <label>マップ</label>
+      <select id="inMap"></select>
+    </div>
+    <div class="group">
+      <label>キャラ（画像をクリックして選択）</label>
+      <div class="agent-picker" id="agentPicker"></div>
+      <input type="hidden" id="inAgent">
+    </div>
+    <div class="row">
+      <div class="group">
+        <label>スキル</label>
+        <select id="inSkill"><option value="">キャラを選択してください</option></select>
+      </div>
+      <div class="group"><label>攻め / 防衛</label><select id="inSide"><option value="攻め">攻め</option><option value="防衛">防衛</option></select></div>
+    </div>
+    <div class="group"><label>画像①：立ち位置</label><input type="file" id="inImg1" accept="image/*"></div>
+    <div class="group"><label>画像②：エイム・目印（任意）</label><input type="file" id="inImg2" accept="image/*"></div>
+    <div class="group"><label>画像③：着弾点・結果（任意）</label><input type="file" id="inImg3" accept="image/*"></div>
+    <div class="group"><label>メモ</label><textarea id="inMemo" rows="3" placeholder="例：2チャージ、ジャンプ撃ち"></textarea></div>
+    <div class="group">
+      <label style="font-size:12px; color:var(--sub);">YouTube URL（任意）</label>
+      <input type="text" id="inYt" placeholder="https://youtu.be/..." style="font-size:13px;">
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button onclick="closeModal('addModal')">キャンセル</button>
+      <button class="primary" id="saveBtn" onclick="save()">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 詳細モーダル -->
+<div class="modal" id="detailModal" onclick="if(event.target===this) closeDetail()">
+  <div class="modal-box modal-lg" id="detailBody"></div>
+</div>
+
+<!-- 大きな画像プレビュー -->
+<div id="imgViewer" onclick="closeImgViewer()">
+  <button class="close-img" onclick="event.stopPropagation(); closeImgViewer()">閉じる</button>
+  <img id="viewerImg" src="" alt="">
+</div>
+
+<!-- 設定モーダル -->
+<div class="modal" id="settingsModal">
+  <div class="modal-box" style="max-width:600px;">
+    <h3>マップ・キャラ・スキル管理</h3>
+
+    <div class="group">
+      <label>新しいマップを追加</label>
+      <div class="row">
+        <input type="text" id="newMap" placeholder="マップ名">
+        <button onclick="addCustomMap()">追加</button>
+      </div>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:8px 0;">
+
+    <div class="group">
+      <label>新しいキャラを追加（スキルも同時に登録）</label>
+      <input type="text" id="newAgent" placeholder="キャラ名">
+      <input type="text" id="newAgentSkills" placeholder="スキル名をカンマ区切りで（例：スモーク,モロトフ）">
+      <button onclick="addCustomAgent()">キャラを追加</button>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:8px 0;">
+
+    <div class="group">
+      <label>キャラ画像の設定</label>
+      <select id="agentImageSelect"></select>
+      <input type="file" id="agentImageFile" accept="image/*" style="margin-top:6px;">
+      <button onclick="uploadAgentImage()">画像を設定</button>
+      <div id="agentImagePreview" style="margin-top:6px;"></div>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:8px 0;">
+
+    <div class="group">
+      <label>スキル管理（キャラを選択）</label>
+      <select id="skillAgentSelect" onchange="renderSkillList()"></select>
+      <div class="row" style="margin-top:8px;">
+        <input type="text" id="addSkillName" placeholder="新しいスキル名を追加">
+        <button onclick="addSkillToAgent()">追加</button>
+      </div>
+      <div id="skillList" style="margin-top:8px; max-height:220px; overflow-y:auto;"></div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+      <button onclick="closeModal('settingsModal')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_MAPS = ["アセント","バインド","ヘイヴン","スプリット","アイスボックス","ブリーズ","フラクチャー","パール","ロータス","サンセット","アビス"];
+const DEFAULT_AGENTS = ["アストラ","ヴァイパー","ヴァイス","オーメン","KAY/O","キルジョイ","クローヴ","ゲッコー","サイファー","ジェット","スカイ","セージ","ソーヴァ","チェンバー","デッドロック","ネオン","ハーバー","フェイド","フェニックス","ブリーチ","ブリムストーン","ヨル","レイズ","レイナ","ウェイレイ","テホ"];
+
+const DEFAULT_SKILLS = {
+  "ソーヴァ": ["ショックダート", "リコンボルト", "オウルドローン", "ハンターズフューリー"],
+  "ブリムストーン": ["刺激ビーコン", "スカイ・スモーク", "インセンディアリー", "オービタルストライク"],
+  "ヴァイパー": ["スネークバイト", "ポイズンクラウド", "トキシックスクリーン", "ヴァイパーズピット"],
+  "オーメン": ["シュラウデッドステップ", "パラノイア", "ダークカバー", "フロム・ザ・シャドウズ"],
+  "ジェット": ["アップドラフト", "テイルウィンド", "クラウドバースト", "ブレードストーム"],
+  "フェニックス": ["カーブボール", "ホットハンド", "ブレイズ", "ラン・イット・バック"],
+  "セージ": ["スローオーブ", "ヒーリングオーブ", "バリアオーブ", "リザレクション"],
+  "サイファー": ["サイバーケージ", "スパイカム", "トラップワイヤー", "ニューラルセフト"],
+  "レイズ": ["ペイントシェル", "ブームボット", "ブラストパック", "ショーストッパー"],
+  "レイナ": ["リール", "デヴォア", "ディスミス", "エンプレス"],
+  "キルジョイ": ["ナノスウォーム", "アラームボット", "ターレット", "ロックダウン"],
+  "スカイ": ["トレイルブレイザー", "ガイディングライト", "リーグロース", "シーカーズ"],
+  "ヨル": ["フェイクアウト", "ブラインドサイド", "ゲートクラッシュ", "ディメンションドリフト"],
+  "アストラ": ["グラビティウェル", "ノヴァパルス", "ネビュラ", "コズミックディバイド"],
+  "チェンバー": ["トレードマーク", "ヘッドハンター", "ランデブー", "ツアードフォース"],
+  "ネオン": ["ファストレーン", "リレイ", "ハイギア", "オーバードライブ"],
+  "フェイド": ["プロウラー", "シーズ", "ナイトフォール", "ハウント"],
+  "ハーバー": ["コーヴ", "ハイタイド", "カスケード", "レコニング"],
+  "ゲッコー": ["ウィングマン", "ディジー", "モッシュピット", "スラッシュ"],
+  "デッドロック": ["グラヴィネット", "ソニックセンサー", "バリアメッシュ", "アニヒレーション"],
+  "クローヴ": ["ピックミーアップ", "メディテート", "ラーカー", "ノットデッドイエット"],
+  "ヴァイス": ["シアー", "アークライズ", "トールマン", "オン・スルー"]
+};
+
+let lineups = JSON.parse(localStorage.getItem('val_lineups') || '[]');
+let customMaps = JSON.parse(localStorage.getItem('val_custom_maps') || '[]');
+let customAgents = JSON.parse(localStorage.getItem('val_custom_agents') || '[]');
+let customSkills = JSON.parse(localStorage.getItem('val_custom_skills') || '{}');
+let deletedSkills = JSON.parse(localStorage.getItem('val_deleted_skills') || '{}');
+let agentImages = JSON.parse(localStorage.getItem('val_agent_images') || '{}');
+let skillImages = JSON.parse(localStorage.getItem('val_skill_images') || '{}');
+
+let editingId = null;
+
+const fMap = document.getElementById('fMap');
+const fAgent = document.getElementById('fAgent');
+const fSkill = document.getElementById('fSkill');
+const fSide = document.getElementById('fSide');
+const inMap = document.getElementById('inMap');
+const inAgent = document.getElementById('inAgent');
+const inSkill = document.getElementById('inSkill');
+const inSide = document.getElementById('inSide');
+const inTitle = document.getElementById('inTitle');
+const inYt = document.getElementById('inYt');
+const inMemo = document.getElementById('inMemo');
+const inImg1 = document.getElementById('inImg1');
+const inImg2 = document.getElementById('inImg2');
+const inImg3 = document.getElementById('inImg3');
+const grid = document.getElementById('grid');
+const detailBody = document.getElementById('detailBody');
+const saveBtn = document.getElementById('saveBtn');
+const modalTitle = document.getElementById('modalTitle');
+const agentPicker = document.getElementById('agentPicker');
+
+function getMaps() { return [...new Set([...DEFAULT_MAPS, ...customMaps])]; }
+function getAgents() { return [...new Set([...DEFAULT_AGENTS, ...customAgents])]; }
+
+function getSkillsForAgent(agent) {
+  if (!agent) return [];
+  const defaults = (DEFAULT_SKILLS[agent] || []).filter(s => !(deletedSkills[agent] || []).includes(s));
+  const customs = (customSkills[agent] || []).filter(s => !(deletedSkills[agent] || []).includes(s));
+  return [...new Set([...defaults, ...customs])];
+}
+
+function getSkillImageKey(agent, skill) {
+  return agent + '|' + skill;
+}
+
+function populateSelects() {
+  const maps = getMaps();
+  const agents = getAgents();
+
+  [fMap, inMap].forEach(sel => {
+    const val = sel.value;
+    sel.innerHTML = sel === fMap ? '<option value="">すべて</option>' : '';
+    maps.forEach(m => sel.add(new Option(m, m)));
+    if (val) sel.value = val;
+  });
+
+  [fAgent].forEach(sel => {
+    const val = sel.value;
+    sel.innerHTML = '<option value="">すべて</option>';
+    agents.forEach(a => sel.add(new Option(a, a)));
+    if (val) sel.value = val;
+  });
+
+  const skillAgentSelect = document.getElementById('skillAgentSelect');
+  const agentImageSelect = document.getElementById('agentImageSelect');
+  if (skillAgentSelect) {
+    const val = skillAgentSelect.value;
+    skillAgentSelect.innerHTML = '';
+    agents.forEach(a => skillAgentSelect.add(new Option(a, a)));
+    if (val) skillAgentSelect.value = val;
+  }
+  if (agentImageSelect) {
+    const val = agentImageSelect.value;
+    agentImageSelect.innerHTML = '';
+    agents.forEach(a => agentImageSelect.add(new Option(a, a)));
+    if (val) agentImageSelect.value = val;
+    updateAgentImagePreview();
+  }
+
+  updateSkillFilter();
+  renderAgentPicker();
+  if (document.getElementById('settingsModal').classList.contains('open')) renderSkillList();
+}
+
+function renderAgentPicker() {
+  const agents = getAgents();
+  const current = inAgent.value;
+  agentPicker.innerHTML = agents.map(a => {
+    const img = agentImages[a];
+    const initial = a.charAt(0);
+    return `
+      <div class="agent-item ${a === current ? 'selected' : ''}" onclick="selectAgent('${esc(a)}')">
+        ${img ? `<img src="${img}" alt="">` : `<div class="no-img">${initial}</div>`}
+        <div>${esc(a)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectAgent(agent) {
+  inAgent.value = agent;
+  renderAgentPicker();
+  updateSkillOptions();
+}
+
+function updateSkillOptions() {
+  const agent = inAgent.value;
+  const skills = getSkillsForAgent(agent);
+  const current = inSkill.value;
+
+  inSkill.innerHTML = '';
+  if (!agent) {
+    inSkill.add(new Option('キャラを選択してください', ''));
+    inSkill.disabled = true;
+  } else if (skills.length === 0) {
+    inSkill.add(new Option('スキルが登録されていません', ''));
+    inSkill.disabled = true;
+  } else {
+    inSkill.disabled = false;
+    inSkill.add(new Option('選択してください', ''));
+    skills.forEach(s => {
+      const opt = new Option(s, s);
+      inSkill.add(opt);
+    });
+    if (current && skills.includes(current)) inSkill.value = current;
+  }
+}
+
+function updateSkillFilter() {
+  const skills = [...new Set(lineups.map(i => i.skill).filter(Boolean))];
+  const val = fSkill.value;
+  fSkill.innerHTML = '<option value="">すべて</option>';
+  skills.sort().forEach(s => fSkill.add(new Option(s, s)));
+  if (val && skills.includes(val)) fSkill.value = val;
+}
+
+function renderSkillList() {
+  const agent = document.getElementById('skillAgentSelect').value;
+  const listEl = document.getElementById('skillList');
+  if (!agent) {
+    listEl.innerHTML = '<div class="hint">キャラを選択してください</div>';
+    return;
+  }
+  const skills = getSkillsForAgent(agent);
+  if (!skills.length) {
+    listEl.innerHTML = '<div class="hint">スキルがありません</div>';
+    return;
+  }
+  listEl.innerHTML = skills.map((s, idx) => {
+    const key = getSkillImageKey(agent, s);
+    const img = skillImages[key];
+    return `
+      <div class="skill-item">
+        <div>
+          ${img ? `<img src="${img}" class="small-icon">` : ''}
+          <span>${esc(s)}</span>
+        </div>
+        <div>
+          <input type="file" id="skillImg_${idx}" accept="image/*" style="display:none" onchange="uploadSkillImage('${esc(agent)}', '${esc(s)}', this)">
+          <button class="small" onclick="document.getElementById('skillImg_${idx}').click()">画像</button>
+          <button class="small" onclick="renameSkill('${esc(agent)}', '${esc(s)}')">名前変更</button>
+          <button class="small" style="color:#d9534f;" onclick="deleteSkill('${esc(agent)}', '${esc(s)}')">削除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function init() {
+  if (localStorage.getItem('val_theme') === 'dark') document.body.classList.add('dark');
+  populateSelects();
+  render();
+}
+
+function getYtId(url) {
+  const m = (url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+function compress(file) {
+  return new Promise(res => {
+    if (!file) return res(null);
+    const r = new FileReader();
+    r.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const scale = Math.min(1, 400 / img.width);
+        c.width = img.width * scale;
+        c.height = img.height * scale;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+function openAdd() {
+  editingId = null;
+  modalTitle.textContent = '新しい定点を登録';
+  saveBtn.textContent = '登録する';
+  inTitle.value = inYt.value = inMemo.value = '';
+  inAgent.value = '';
+  inSkill.innerHTML = '<option value="">キャラを選択してください</option>';
+  inSkill.disabled = true;
+  inImg1.value = inImg2.value = inImg3.value = '';
+  renderAgentPicker();
+  openModal('addModal');
+}
+
+async function save() {
+  const ytUrl = inYt.value.trim();
+  const ytId = getYtId(ytUrl);
+  if (ytUrl && !ytId) return alert('YouTubeのURLが正しくありません');
+
+  const f1 = inImg1.files[0], f2 = inImg2.files[0], f3 = inImg3.files[0];
+  const hasNewImages = f1 || f2 || f3;
+
+  if (!editingId && !f1 && !ytId) return alert('画像①かYouTube URLのどちらかを入力してください');
+
+  let images = [];
+  if (hasNewImages) {
+    images = (await Promise.all([compress(f1), compress(f2), compress(f3)])).filter(Boolean);
+  } else if (editingId) {
+    const old = lineups.find(x => x.id === editingId);
+    images = old ? old.images : [];
+  }
+
+  const data = {
+    title: inTitle.value.trim() || '無題の定点',
+    map: inMap.value,
+    agent: inAgent.value,
+    skill: inSkill.value || '',
+    side: inSide.value,
+    ytId: ytId || null,
+    memo: inMemo.value.trim(),
+    images
+  };
+
+  if (editingId) {
+    const idx = lineups.findIndex(x => x.id === editingId);
+    if (idx !== -1) {
+      data.id = editingId;
+      lineups[idx] = data;
+    }
+  } else {
+    data.id = Date.now();
+    lineups.unshift(data);
+  }
+
+  try {
+    localStorage.setItem('val_lineups', JSON.stringify(lineups));
+  } catch {
+    if (!editingId) lineups.shift();
+    return alert('容量上限です。バックアップ後に古いデータを削除してください');
+  }
+
+  closeModal('addModal');
+  editingId = null;
+  populateSelects();
+  render();
+}
+
+function render() {
+  const list = lineups.filter(i =>
+    (!fMap.value || i.map === fMap.value) &&
+    (!fAgent.value || i.agent === fAgent.value) &&
+    (!fSkill.value || i.skill === fSkill.value) &&
+    (!fSide.value || i.side === fSide.value)
+  );
+
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty">定点データがありません。<br>「＋ 定点を追加」から登録してください。</div>';
+    return;
+  }
+
+  grid.innerHTML = list.map(i => {
+    const thumb = i.images[0] || (i.ytId ? `https://img.youtube.com/vi/${i.ytId}/hqdefault.jpg` : '');
+    const badgeParts = [];
+    if (i.ytId) badgeParts.push('動画');
+    if (i.images.length) badgeParts.push(`画像${i.images.length}枚`);
+    const badge = badgeParts.join(' / ') || 'プレビュー';
+    const agentImg = agentImages[i.agent];
+
+    return `
+      <div class="card">
+        <div class="thumb" onclick="openDetail(${i.id})">
+          ${thumb ? `<img src="${thumb}" alt="">` : 'プレビューなし'}
+          ${i.ytId ? '<span class="yt-badge">▶</span>' : ''}
+          <span class="badge">${badge}</span>
+        </div>
+        <div class="body">
+          <div class="tags">
+            <span class="tag">${esc(i.map)}</span>
+            <span class="tag">${agentImg ? `<img src="${agentImg}" class="small-icon">` : ''}${esc(i.agent)}</span>
+            ${i.skill ? `<span class="tag">${esc(i.skill)}</span>` : ''}
+            <span class="tag">${esc(i.side)}</span>
+          </div>
+          <div class="title">${esc(i.title)}</div>
+          ${i.memo ? `<div class="memo">${esc(i.memo)}</div>` : ''}
+        </div>
+        <div class="footer"><button class="del" onclick="del(${i.id})">削除</button></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openDetail(id) {
+  const i = lineups.find(x => x.id === id);
+  if (!i) return;
+
+  const labels = ["① 立ち位置", "② エイム・目印", "③ 着弾点・結果"];
+  const agentImg = agentImages[i.agent];
+  const skillKey = getSkillImageKey(i.agent, i.skill);
+  const skillImg = skillImages[skillKey];
+
+  const videoHtml = i.ytId ? `
+    <div class="video-small">
+      <iframe 
+        src="https://www.youtube.com/embed/${i.ytId}?rel=0&modestbranding=1&playsinline=1" 
+        allowfullscreen 
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share">
+      </iframe>
+    </div>
+  ` : '';
+
+  const imagesHtml = i.images.length ? `
+    <div class="imgs">
+      ${i.images.map((s, idx) => `
+        <div>
+          <label>${labels[idx] || '画像'}</label>
+          <img src="${s}" alt="" onclick="openImgViewer('${s}')">
+        </div>
+      `).join('')}
+    </div>
+  ` : '';
+
+  detailBody.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3>${esc(i.title)}</h3>
+      <div>
+        <button onclick="startEdit(${i.id})">編集</button>
+        <button onclick="closeDetail()">閉じる</button>
+      </div>
+    </div>
+    <div class="tags" style="margin-bottom:12px;">
+      <span class="tag">${esc(i.map)}</span>
+      <span class="tag">${agentImg ? `<img src="${agentImg}" class="small-icon">` : ''}${esc(i.agent)}</span>
+      ${i.skill ? `<span class="tag">${skillImg ? `<img src="${skillImg}" class="small-icon">` : ''}${esc(i.skill)}</span>` : ''}
+      <span class="tag">${esc(i.side)}</span>
+    </div>
+    ${i.memo ? `<div class="memo" style="margin-bottom:16px;">${esc(i.memo)}</div>` : ''}
+    ${imagesHtml}
+    ${videoHtml}
+  `;
+
+  openModal('detailModal');
+}
+
+function openImgViewer(src) {
+  document.getElementById('viewerImg').src = src;
+  document.getElementById('imgViewer').classList.add('open');
+}
+
+function closeImgViewer() {
+  document.getElementById('imgViewer').classList.remove('open');
+  document.getElementById('viewerImg').src = '';
+}
+
+function startEdit(id) {
+  const i = lineups.find(x => x.id === id);
+  if (!i) return;
+
+  editingId = id;
+  modalTitle.textContent = '定点を編集';
+  saveBtn.textContent = '更新する';
+
+  inTitle.value = i.title || '';
+  inMap.value = i.map || '';
+  inAgent.value = i.agent || '';
+  inSide.value = i.side || '攻め';
+  inYt.value = i.ytId ? `https://youtu.be/${i.ytId}` : '';
+  inMemo.value = i.memo || '';
+  inImg1.value = inImg2.value = inImg3.value = '';
+
+  renderAgentPicker();
+  updateSkillOptions();
+  if (i.skill) inSkill.value = i.skill;
+
+  closeDetail();
+  openModal('addModal');
+}
+
+function del(id) {
+  if (!confirm('削除しますか？')) return;
+  lineups = lineups.filter(x => x.id !== id);
+  localStorage.setItem('val_lineups', JSON.stringify(lineups));
+  updateSkillFilter();
+  render();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeDetail() { detailBody.innerHTML = ''; closeModal('detailModal'); }
+
+function resetFilters() {
+  fMap.value = fAgent.value = fSkill.value = fSide.value = '';
+  render();
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('val_theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function exportData() {
+  const a = document.createElement('a');
+  const exportObj = {
+    lineups,
+    customMaps,
+    customAgents,
+    customSkills,
+    deletedSkills,
+    agentImages,
+    skillImages
+  };
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' }));
+  a.download = `valorant_lineups_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (Array.isArray(data)) {
+        lineups = data;
+      } else if (data.lineups) {
+        lineups = data.lineups || [];
+        customMaps = data.customMaps || [];
+        customAgents = data.customAgents || [];
+        customSkills = data.customSkills || {};
+        deletedSkills = data.deletedSkills || {};
+        agentImages = data.agentImages || {};
+        skillImages = data.skillImages || {};
+        localStorage.setItem('val_custom_maps', JSON.stringify(customMaps));
+        localStorage.setItem('val_custom_agents', JSON.stringify(customAgents));
+        localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
+        localStorage.setItem('val_deleted_skills', JSON.stringify(deletedSkills));
+        localStorage.setItem('val_agent_images', JSON.stringify(agentImages));
+        localStorage.setItem('val_skill_images', JSON.stringify(skillImages));
+      } else {
+        return alert('正しい形式ではありません');
+      }
+      localStorage.setItem('val_lineups', JSON.stringify(lineups));
+      populateSelects();
+      render();
+      alert('復元しました');
+    } catch {
+      alert('読み込みに失敗しました');
+    }
+  };
+  r.readAsText(file);
+  e.target.value = '';
+}
+
+function openSettings() {
+  document.getElementById('newMap').value = '';
+  document.getElementById('newAgent').value = '';
+  document.getElementById('newAgentSkills').value = '';
+  document.getElementById('addSkillName').value = '';
+  openModal('settingsModal');
+  setTimeout(() => {
+    renderSkillList();
+    updateAgentImagePreview();
+  }, 50);
+}
+
+function addCustomMap() {
+  const name = document.getElementById('newMap').value.trim();
+  if (!name) return alert('マップ名を入力してください');
+  if (!customMaps.includes(name) && !DEFAULT_MAPS.includes(name)) {
+    customMaps.push(name);
+    localStorage.setItem('val_custom_maps', JSON.stringify(customMaps));
+  }
+  document.getElementById('newMap').value = '';
+  populateSelects();
+  alert('追加しました');
+}
+
+function addCustomAgent() {
+  const name = document.getElementById('newAgent').value.trim();
+  const skillsRaw = document.getElementById('newAgentSkills').value.trim();
+  if (!name) return alert('キャラ名を入力してください');
+
+  if (!customAgents.includes(name) && !DEFAULT_AGENTS.includes(name)) {
+    customAgents.push(name);
+    localStorage.setItem('val_custom_agents', JSON.stringify(customAgents));
+  }
+
+  if (skillsRaw) {
+    const skills = skillsRaw.split(/[,、]/).map(s => s.trim()).filter(Boolean);
+    if (!customSkills[name]) customSkills[name] = [];
+    skills.forEach(s => {
+      if (!customSkills[name].includes(s)) customSkills[name].push(s);
+    });
+    localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
+  }
+
+  document.getElementById('newAgent').value = '';
+  document.getElementById('newAgentSkills').value = '';
+  populateSelects();
+  alert('追加しました');
+}
+
+function addSkillToAgent() {
+  const agent = document.getElementById('skillAgentSelect').value;
+  const skill = document.getElementById('addSkillName').value.trim();
+  if (!agent || !skill) return alert('キャラとスキル名を入力してください');
+
+  if (!customSkills[agent]) customSkills[agent] = [];
+  if (!customSkills[agent].includes(skill)) {
+    customSkills[agent].push(skill);
+    localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
+  }
+
+  if (deletedSkills[agent]) {
+    deletedSkills[agent] = deletedSkills[agent].filter(s => s !== skill);
+    localStorage.setItem('val_deleted_skills', JSON.stringify(deletedSkills));
+  }
+
+  document.getElementById('addSkillName').value = '';
+  populateSelects();
+  renderSkillList();
+  alert('スキルを追加しました');
+}
+
+function deleteSkill(agent, skill) {
+  if (!confirm(`「${skill}」を削除しますか？`)) return;
+
+  if (customSkills[agent]) {
+    customSkills[agent] = customSkills[agent].filter(s => s !== skill);
+    localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
+  }
+
+  if (!deletedSkills[agent]) deletedSkills[agent] = [];
+  if (!deletedSkills[agent].includes(skill)) {
+    deletedSkills[agent].push(skill);
+    localStorage.setItem('val_deleted_skills', JSON.stringify(deletedSkills));
+  }
+
+  const key = getSkillImageKey(agent, skill);
+  if (skillImages[key]) {
+    delete skillImages[key];
+    localStorage.setItem('val_skill_images', JSON.stringify(skillImages));
+  }
+
+  populateSelects();
+  renderSkillList();
+}
+
+function renameSkill(agent, oldName) {
+  const newName = prompt(`「${oldName}」の新しい名前を入力`, oldName);
+  if (!newName || newName.trim() === oldName) return;
+  const trimmed = newName.trim();
+
+  if (customSkills[agent]) {
+    customSkills[agent] = customSkills[agent].filter(s => s !== oldName);
+  }
+  if (!deletedSkills[agent]) deletedSkills[agent] = [];
+  if (!deletedSkills[agent].includes(oldName)) deletedSkills[agent].push(oldName);
+
+  if (!customSkills[agent]) customSkills[agent] = [];
+  if (!customSkills[agent].includes(trimmed)) customSkills[agent].push(trimmed);
+
+  // 画像も移動
+  const oldKey = getSkillImageKey(agent, oldName);
+  const newKey = getSkillImageKey(agent, trimmed);
+  if (skillImages[oldKey]) {
+    skillImages[newKey] = skillImages[oldKey];
+    delete skillImages[oldKey];
+    localStorage.setItem('val_skill_images', JSON.stringify(skillImages));
+  }
+
+  lineups.forEach(l => {
+    if (l.agent === agent && l.skill === oldName) l.skill = trimmed;
+  });
+  localStorage.setItem('val_lineups', JSON.stringify(lineups));
+  localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
+  localStorage.setItem('val_deleted_skills', JSON.stringify(deletedSkills));
+
+  populateSelects();
+  renderSkillList();
+  render();
+  alert('名前を変更しました');
+}
+
+async function uploadAgentImage() {
+  const agent = document.getElementById('agentImageSelect').value;
+  const file = document.getElementById('agentImageFile').files[0];
+  if (!agent || !file) return alert('キャラと画像を選択してください');
+  const data = await compress(file);
+  agentImages[agent] = data;
+  localStorage.setItem('val_agent_images', JSON.stringify(agentImages));
+  document.getElementById('agentImageFile').value = '';
+  updateAgentImagePreview();
+  populateSelects();
+  alert('画像を設定しました');
+}
+
+function updateAgentImagePreview() {
+  const agent = document.getElementById('agentImageSelect').value;
+  const prev = document.getElementById('agentImagePreview');
+  if (agent && agentImages[agent]) {
+    prev.innerHTML = `<img src="${agentImages[agent]}" style="width:64px; height:64px; object-fit:cover; border-radius:6px;">`;
+  } else {
+    prev.innerHTML = '<div class="hint">画像なし</div>';
+  }
+}
+
+async function uploadSkillImage(agent, skill, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const data = await compress(file);
+  const key = getSkillImageKey(agent, skill);
+  skillImages[key] = data;
+  localStorage.setItem('val_skill_images', JSON.stringify(skillImages));
+  input.value = '';
+  renderSkillList();
+  alert('スキル画像を設定しました');
+}
+
+document.getElementById('agentImageSelect').addEventListener('change', updateAgentImagePreview);
+
+init();
+</script>
+</body>
+</html>
