@@ -32,7 +32,6 @@
     padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border);
     background: var(--bg); color: var(--text); font-size: 14px; width: 100%;
     appearance: none; -webkit-appearance: none; -moz-appearance: none;
-    transition: border-color 0.15s;
   }
   select:focus, input:focus, textarea:focus { outline: none; border-color: var(--btn); }
   select {
@@ -71,8 +70,6 @@
   .row .group { flex: 1; }
   .hint { font-size: 12px; color: var(--sub); }
   .skill-item, .custom-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
-  .skill-item:nth-child(odd), .custom-item:nth-child(odd) { background: rgba(0,0,0,0.03); }
-  body.dark .skill-item:nth-child(odd), body.dark .custom-item:nth-child(odd) { background: rgba(255,255,255,0.04); }
   .agent-picker { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--border); border-radius: 6px; }
   .agent-item { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 6px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; text-align: center; font-size: 11px; }
   .agent-item.selected { border-color: var(--btn); background: var(--tag); }
@@ -118,6 +115,7 @@
     <button onclick="toggleTheme()">白 / 黒 切替</button>
     <button onclick="openSettings()">設定</button>
     <button onclick="exportData()">保存(バックアップ)</button>
+    <button onclick="generateShareableHTML()">共有用HTMLを生成</button>
     <button onclick="document.getElementById('imp').click()">復元</button>
     <input type="file" id="imp" accept=".json" style="display:none" onchange="importData(event)">
     <button class="primary" onclick="openAdd()">＋ 定点を追加</button>
@@ -239,6 +237,16 @@
 </div>
 
 <script>
+const DEFAULT_DATA = {
+  "lineups": [],
+  "customMaps": [],
+  "customAgents": [],
+  "customSkills": {},
+  "deletedSkills": {},
+  "agentImages": {},
+  "skillImages": {}
+};
+
 const DEFAULT_MAPS = ["アセント","バインド","ヘイヴン","スプリット","アイスボックス","ブリーズ","フラクチャー","パール","ロータス","サンセット","アビス"];
 const DEFAULT_AGENTS = ["アストラ","ヴァイパー","ヴァイス","オーメン","KAY/O","キルジョイ","クローヴ","ゲッコー","サイファー","ジェット","スカイ","セージ","ソーヴァ","チェンバー","デッドロック","ネオン","ハーバー","フェイド","フェニックス","ブリーチ","ブリムストーン","ヨル","レイズ","レイナ","ウェイレイ","テホ","アイソ","ヴィトー","ミクス","ハッシュ"];
 
@@ -313,9 +321,21 @@ async function loadLineups() {
       const req = store.getAll();
       req.onsuccess = () => {
         let data = req.result || [];
-        if (data.length === 0) {
-          const old = JSON.parse(localStorage.getItem('val_lineups') || '[]');
-          if (old.length) { data = old; saveAllLineups(data); }
+        if (data.length === 0 && DEFAULT_DATA.lineups && DEFAULT_DATA.lineups.length) {
+          data = DEFAULT_DATA.lineups || [];
+          customMaps = DEFAULT_DATA.customMaps || [];
+          customAgents = DEFAULT_DATA.customAgents || [];
+          customSkills = DEFAULT_DATA.customSkills || {};
+          deletedSkills = DEFAULT_DATA.deletedSkills || {};
+          agentImages = DEFAULT_DATA.agentImages || {};
+          skillImages = DEFAULT_DATA.skillImages || {};
+          localStorage.setItem('val_custom_maps', JSON.stringify(customMaps));
+          localStorage.setItem('val_custom_agents', JSON.stringify(customAgents));
+          localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
+          localStorage.setItem('val_deleted_skills', JSON.stringify(deletedSkills));
+          localStorage.setItem('val_agent_images', JSON.stringify(agentImages));
+          localStorage.setItem('val_skill_images', JSON.stringify(skillImages));
+          saveAllLineups(data);
         }
         resolve(data);
       };
@@ -842,6 +862,43 @@ function exportData() {
   a.download = `valorant_lineups_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+function generateShareableHTML() {
+  const dataObj = {
+    lineups,
+    customMaps,
+    customAgents,
+    customSkills,
+    deletedSkills,
+    agentImages,
+    skillImages
+  };
+  const dataStr = JSON.stringify(dataObj);
+  const htmlContent = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VALORANT 定点管理</title>
+<style>
+${document.querySelector('style').innerHTML}
+</style>
+</head>
+<body>
+${document.body.innerHTML.replace(/<script>[\s\S]*<\/script>/, '')}
+<script>
+const DEFAULT_DATA = ${dataStr};
+${document.querySelector('script').innerHTML.replace(/const DEFAULT_DATA = \{[\s\S]*?\};/, '')}
+<\/script>
+</body>
+</html>`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([htmlContent], { type: 'text/html' }));
+  a.download = `valorant_lineups_shared_${new Date().toISOString().slice(0,10)}.html`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  alert('共有用HTMLを生成しました。このファイルを他の人に渡してください。');
 }
 
 function importData(e) {
