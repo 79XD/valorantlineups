@@ -27,8 +27,9 @@
   .admin-only { display: none !important; }
   body.admin .admin-only { display: flex !important; }
   body.admin .actions .admin-only { display: inline-block !important; }
-  .admin-badge { display: none; font-size: 12px; background: #ffd700; color: #000; padding: 4px 10px; border-radius: 12px; font-weight: 700; }
+  .admin-badge { display: none; font-size: 12px; background: #ffd700; color: #000; padding: 4px 10px; border-radius: 12px; font-weight: 700; cursor: pointer; user-select: none; }
   body.admin .admin-badge { display: inline-block; }
+  .admin-badge:hover { opacity: 0.85; }
   .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding: 12px 14px; background: var(--card); border-radius: 10px; border: 1px solid var(--border); align-items: end; }
   .stats { display: none; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; font-size: 12px; color: var(--sub); }
   body.admin .stats { display: flex; }
@@ -64,9 +65,9 @@
   .body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
   .tag { background: var(--tag); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 600; display: inline-flex; align-items: center; }
   .title { font-size: 16px; font-weight: 700; }
-  .memo { font-size: 13px; color: var(--sub); white-space: pre-wrap; }
-  .memo-collapsed { max-height: 2.8em; overflow: hidden; position: relative; }
-  .memo-collapsed::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 1.2em; background: linear-gradient(transparent, var(--card)); }
+  .memo { font-size: 13px; color: var(--sub); white-space: pre-wrap; line-height: 1.45; }
+  .memo-collapsed { max-height: 2.9em; overflow: hidden; position: relative; }
+  .memo-collapsed.long::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 1.3em; background: linear-gradient(transparent, var(--card)); }
   .memo-toggle { font-size: 12px; color: var(--sub); cursor: pointer; margin-top: 4px; text-decoration: underline; }
   .footer { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--border); min-height: 40px; }
   mark { background: #ffe082; color: #000; padding: 0 2px; border-radius: 2px; }
@@ -108,13 +109,16 @@
   .img-preview-item.dragging { opacity: 0.5; }
   .img-preview-item img { width: 100%; height: 70px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); pointer-events: none; }
   .img-preview-btns { display: flex; gap: 2px; margin-top: 2px; justify-content: center; }
+  .thumb-select { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .thumb-option { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: 12px; }
+  .thumb-option img { width: 80px; height: 50px; object-fit: cover; border-radius: 4px; border: 2px solid transparent; }
+  .thumb-option.selected img { border-color: var(--btn); }
   .undo-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 12px 20px; border-radius: 8px; display: none; z-index: 200; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
   .undo-bar.show { display: block; }
   .yt-container { margin: 12px 0; position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; }
   .yt-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
   .extra-section { margin: 20px 0; padding: 16px; background: var(--card); border-radius: 10px; border: 1px solid var(--border); }
   .extra-section h3 { margin-bottom: 12px; }
-  .checklist-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
   .ranking-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
   #customDialog { z-index: 400; }
   #customDialog .modal-box { gap: 16px; }
@@ -135,7 +139,7 @@
 <header>
   <h1 onclick="location.reload()" title="クリックで再読み込み">VALORANT LINEUPS</h1>
   <div class="actions">
-    <span class="admin-badge">管理者モード</span>
+    <span class="admin-badge" onclick="toggleAdminMode()" title="クリックで管理者モード ON/OFF">管理者モード OFF</span>
     <button onclick="toggleTheme()">白 / 黒 切替</button>
     <button class="admin-only" onclick="openSettings()">設定</button>
     <button class="admin-only" onclick="exportData()">保存(バックアップ)</button>
@@ -148,7 +152,7 @@
 </header>
 
 <div class="filters">
-  <div class="group search-group"><label>検索</label><input type="text" id="fSearch" placeholder="タイトル・メモ" oninput="render()" onkeydown="checkAdminKey(event)"></div>
+  <div class="group search-group"><label>検索</label><input type="text" id="fSearch" placeholder="タイトル・メモ・タグ" oninput="render()" onkeydown="checkAdminKey(event)"></div>
   <div class="group"><label>マップ</label><select id="fMap" onchange="render()"><option value="">すべて</option></select></div>
   <div class="group">
     <label>キャラ</label>
@@ -163,7 +167,6 @@
   <div class="group"><label>スキル</label><select id="fSkill" onchange="render()"><option value="">すべて</option></select></div>
   <div class="group"><label>攻め / 防衛</label><select id="fSide" onchange="render()"><option value="">すべて</option><option value="攻め">攻め</option><option value="防衛">防衛</option></select></div>
   <div class="group"><label>お気に入り</label><select id="fFav" onchange="render()"><option value="">すべて</option><option value="1">お気に入りのみ</option></select></div>
-  <div class="group"><label>タグ</label><select id="fTag" onchange="render()"><option value="">すべて</option></select></div>
 </div>
 
 <div class="stats" id="stats"></div>
@@ -174,11 +177,6 @@
   <div id="rankingList"></div>
 </div>
 
-<div class="extra-section" id="checklistSection">
-  <h3>練習チェックリスト</h3>
-  <div id="checklist"></div>
-</div>
-
 <div class="undo-bar" id="undoBar">
   削除しました <button onclick="undoDelete()" style="margin-left:12px; background:#fff; color:#000; border:none; padding:4px 10px; border-radius:4px;">元に戻す</button>
 </div>
@@ -187,7 +185,7 @@
 <div class="modal" id="customDialog">
   <div class="modal-box modal-sm">
     <div id="dialogMessage"></div>
-    <input type="text" id="dialogInput" class="group">
+    <input type="text" id="dialogInput">
     <div class="dialog-buttons">
       <button id="dialogCancel">キャンセル</button>
       <button class="primary" id="dialogOk">OK</button>
@@ -221,10 +219,14 @@
       <label>現在の画像（ドラッグで並び替え）</label>
       <div id="imgPreviewList" class="img-preview-list"></div>
     </div>
+    <div id="thumbSelectContainer" class="group" style="display:none;">
+      <label>サムネイルに使う画像</label>
+      <div id="thumbSelect" class="thumb-select"></div>
+    </div>
     <div class="group"><label>メモ</label><textarea id="inMemo" rows="3" placeholder="例：2チャージ、ジャンプ撃ち"></textarea></div>
     <div class="group">
       <label style="font-size:12px; color:var(--sub);">YouTube URL（任意）</label>
-      <input type="text" id="inYt" placeholder="https://youtu.be/..." style="font-size:13px;">
+      <input type="text" id="inYt" placeholder="https://youtu.be/..." style="font-size:13px;" oninput="updateThumbOptions()">
     </div>
     <div style="display:flex; justify-content:space-between; gap:8px; margin-top:8px;">
       <button id="deleteBtn" style="display:none; color:#d9534f; border-color:#d9534f;" onclick="delFromEdit()">削除する</button>
@@ -468,7 +470,7 @@ const DEFAULT_DATA = {
   },
   "agentImages": {},
   "skillImages": {}
-};
+  };
 
 const DEFAULT_MAPS = ["アセント","バインド","ヘイヴン","スプリット","アイスボックス","ブリーズ","フラクチャー","パール","ロータス","サンセット","アビス"];
 const DEFAULT_AGENTS = ["アストラ","ヴァイパー","ヴァイス","オーメン","KAY/O","キルジョイ","クローヴ","ゲッコー","サイファー","ジェット","スカイ","セージ","ソーヴァ","チェンバー","デッドロック","ネオン","ハーバー","フェイド","フェニックス","ブリーチ","ブリムストーン","ヨル","レイズ","レイナ","ウェイレイ","テホ","アイソ","ヴィトー","ミクス","ハッシュ"];
@@ -512,11 +514,11 @@ let deletedSkills = JSON.parse(localStorage.getItem('val_deleted_skills') || '{}
 let agentImages = JSON.parse(localStorage.getItem('val_agent_images') || '{}');
 let skillImages = JSON.parse(localStorage.getItem('val_skill_images') || '{}');
 let globalTags = JSON.parse(localStorage.getItem('val_global_tags') || '[]');
-let practiceList = JSON.parse(localStorage.getItem('val_practice_list') || '[]');
 let viewCounts = JSON.parse(localStorage.getItem('val_view_counts') || '{}');
 
 let editingId = null;
 let currentEditImages = [];
+let selectedThumb = 'yt'; // 'yt' or index number
 let lastDeleted = null;
 let undoTimeout = null;
 let isAdmin = false;
@@ -651,7 +653,6 @@ const fAgent = document.getElementById('fAgent');
 const fSkill = document.getElementById('fSkill');
 const fSide = document.getElementById('fSide');
 const fFav = document.getElementById('fFav');
-const fTag = document.getElementById('fTag');
 const fSearch = document.getElementById('fSearch');
 const inMap = document.getElementById('inMap');
 const inAgent = document.getElementById('inAgent');
@@ -674,6 +675,7 @@ const fAgentDropdown = document.getElementById('fAgentDropdown');
 const deleteBtn = document.getElementById('deleteBtn');
 const statsEl = document.getElementById('stats');
 const undoBar = document.getElementById('undoBar');
+const adminBadge = document.querySelector('.admin-badge');
 
 function getMaps() { return [...new Set([...DEFAULT_MAPS, ...customMaps])].sort(jaSort); }
 function getAgents() { return [...new Set([...DEFAULT_AGENTS, ...customAgents])].sort(jaSort); }
@@ -693,6 +695,37 @@ function highlight(text, query) {
   return esc(text).replace(re, '<mark>$1</mark>');
 }
 
+function updateAdminBadge() {
+  adminBadge.textContent = isAdmin ? '管理者モード ON' : '管理者モード OFF';
+  adminBadge.style.display = 'inline-block';
+}
+
+function toggleAdminMode() {
+  if (isAdmin) {
+    isAdmin = false;
+    document.body.classList.remove('admin');
+    sessionStorage.removeItem('val_admin');
+    updateAdminBadge();
+    render();
+    renderExtras();
+  } else {
+    // オフの状態からオンにする場合はキー入力が必要
+    showPrompt('管理者キーを入力').then(key => {
+      if (key === ADMIN_KEY) {
+        isAdmin = true;
+        document.body.classList.add('admin');
+        sessionStorage.setItem('val_admin', '1');
+        updateAdminBadge();
+        render();
+        renderExtras();
+        showAlert('管理者モードになりました');
+      } else if (key !== null) {
+        showAlert('キーが違います');
+      }
+    });
+  }
+}
+
 function checkAdminKey(e) {
   if (e.key === 'Enter' && fSearch.value.trim() === ADMIN_KEY) {
     e.preventDefault();
@@ -700,6 +733,7 @@ function checkAdminKey(e) {
     document.body.classList.add('admin');
     sessionStorage.setItem('val_admin', '1');
     fSearch.value = '';
+    updateAdminBadge();
     render();
     renderExtras();
     showAlert('管理者モードになりました');
@@ -731,18 +765,10 @@ function populateSelects() {
     updateAgentImagePreview();
   }
   updateSkillFilter();
-  updateTagFilter();
   renderAgentPicker();
   renderAgentFilterDropdown();
   renderCustomLists();
   if (document.getElementById('settingsModal').classList.contains('open')) renderSkillList();
-}
-
-function updateTagFilter() {
-  const val = fTag.value;
-  fTag.innerHTML = '<option value="">すべて</option>';
-  globalTags.forEach(t => fTag.add(new Option(t, t)));
-  if (val && globalTags.includes(val)) fTag.value = val;
 }
 
 function renderCustomLists() {
@@ -850,6 +876,7 @@ async function init() {
     isAdmin = true;
     document.body.classList.add('admin');
   }
+  updateAdminBadge();
   if (isListMode) grid.classList.add('list-mode');
   document.getElementById('viewModeBtn').textContent = isListMode ? 'グリッド表示' : 'リスト表示';
   lineups = await loadLineups();
@@ -864,6 +891,17 @@ async function init() {
 function getYtId(url) {
   const m = (url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   return m ? m[1] : null;
+}
+
+function getThumbnailSrc(item) {
+  if (item.thumbSource === 'yt' && item.ytId) {
+    return `https://img.youtube.com/vi/${item.ytId}/hqdefault.jpg`;
+  }
+  const idx = typeof item.thumbSource === 'number' ? item.thumbSource : 0;
+  if (item.images && item.images[idx]) return item.images[idx];
+  if (item.images && item.images[0]) return item.images[0];
+  if (item.ytId) return `https://img.youtube.com/vi/${item.ytId}/hqdefault.jpg`;
+  return '';
 }
 
 function compress(file) {
@@ -889,10 +927,47 @@ function compress(file) {
   });
 }
 
+function updateThumbOptions() {
+  const container = document.getElementById('thumbSelectContainer');
+  const selectEl = document.getElementById('thumbSelect');
+  const ytUrl = inYt.value.trim();
+  const ytId = getYtId(ytUrl);
+  const options = [];
+
+  if (ytId) {
+    options.push({ type: 'yt', src: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`, label: 'YouTube' });
+  }
+  currentEditImages.forEach((src, idx) => {
+    options.push({ type: idx, src, label: `画像${idx + 1}` });
+  });
+
+  if (!options.length) {
+    container.style.display = 'none';
+    return;
+  }
+  container.style.display = 'block';
+
+  // デフォルト選択
+  if (selectedThumb === 'yt' && !ytId) selectedThumb = 0;
+  if (typeof selectedThumb === 'number' && selectedThumb >= currentEditImages.length) selectedThumb = 0;
+
+  selectEl.innerHTML = options.map(opt => `
+    <div class="thumb-option ${opt.type === selectedThumb ? 'selected' : ''}" onclick="selectThumb(${JSON.stringify(opt.type)})">
+      <img src="${opt.src}" alt="">
+      <span>${opt.label}</span>
+    </div>
+  `).join('');
+}
+
+function selectThumb(type) {
+  selectedThumb = type;
+  updateThumbOptions();
+}
+
 function renderImgPreview() {
   const container = document.getElementById('imgPreviewContainer');
   const list = document.getElementById('imgPreviewList');
-  if (!currentEditImages.length) { container.style.display = 'none'; return; }
+  if (!currentEditImages.length) { container.style.display = 'none'; updateThumbOptions(); return; }
   container.style.display = 'block';
   list.innerHTML = currentEditImages.map((src, idx) => `
     <div class="img-preview-item" draggable="true" data-idx="${idx}"
@@ -905,6 +980,7 @@ function renderImgPreview() {
       </div>
     </div>
   `).join('');
+  updateThumbOptions();
 }
 
 let dragIdx = null;
@@ -914,15 +990,29 @@ function drop(e, targetIdx) {
   if (dragIdx === null || dragIdx === targetIdx) return;
   const item = currentEditImages.splice(dragIdx, 1)[0];
   currentEditImages.splice(targetIdx, 0, item);
+  // サムネインデックス調整
+  if (typeof selectedThumb === 'number') {
+    if (selectedThumb === dragIdx) selectedThumb = targetIdx;
+    else if (dragIdx < selectedThumb && targetIdx >= selectedThumb) selectedThumb--;
+    else if (dragIdx > selectedThumb && targetIdx <= selectedThumb) selectedThumb++;
+  }
   renderImgPreview();
   dragIdx = null;
 }
 
-function removeImage(idx) { currentEditImages.splice(idx, 1); renderImgPreview(); }
+function removeImage(idx) {
+  currentEditImages.splice(idx, 1);
+  if (typeof selectedThumb === 'number') {
+    if (selectedThumb === idx) selectedThumb = 0;
+    else if (selectedThumb > idx) selectedThumb--;
+  }
+  renderImgPreview();
+}
 
 function openAdd() {
   if (!isAdmin) return;
   editingId = null; currentEditImages = [];
+  selectedThumb = 'yt';
   modalTitle.textContent = '新しい定点を登録';
   saveBtn.textContent = '登録する';
   deleteBtn.style.display = 'none';
@@ -952,10 +1042,16 @@ async function save() {
   const tags = inTags.value.split(/[,、]/).map(t => t.trim()).filter(Boolean);
   tags.forEach(t => { if (!globalTags.includes(t)) globalTags.push(t); });
   localStorage.setItem('val_global_tags', JSON.stringify(globalTags));
+
+  let thumbSource = selectedThumb;
+  if (thumbSource === 'yt' && !ytId) thumbSource = 0;
+  if (typeof thumbSource === 'number' && thumbSource >= images.length) thumbSource = 0;
+
   const data = {
     title: inTitle.value.trim() || '無題の定点',
     map: inMap.value, agent: inAgent.value, skill: inSkill.value || '', side: inSide.value,
     ytId: ytId || null, memo: inMemo.value.trim(), images, tags,
+    thumbSource,
     isFavorite: editingId ? (lineups.find(x => x.id === editingId)?.isFavorite || false) : false
   };
   if (editingId) {
@@ -989,15 +1085,20 @@ function renderStats(filtered) {
 function render() {
   const search = (fSearch.value || '').trim();
   const searchLower = search.toLowerCase();
-  const list = lineups.filter(i =>
-    (!fMap.value || i.map === fMap.value) &&
-    (!fAgent.value || i.agent === fAgent.value) &&
-    (!fSkill.value || i.skill === fSkill.value) &&
-    (!fSide.value || i.side === fSide.value) &&
-    (!fFav.value || (fFav.value === '1' && i.isFavorite)) &&
-    (!fTag.value || (i.tags || []).includes(fTag.value)) &&
-    (!searchLower || (i.title || '').toLowerCase().includes(searchLower) || (i.memo || '').toLowerCase().includes(searchLower))
-  ).sort((a, b) => {
+  const list = lineups.filter(i => {
+    if (fMap.value && i.map !== fMap.value) return false;
+    if (fAgent.value && i.agent !== fAgent.value) return false;
+    if (fSkill.value && i.skill !== fSkill.value) return false;
+    if (fSide.value && i.side !== fSide.value) return false;
+    if (fFav.value === '1' && !i.isFavorite) return false;
+    if (searchLower) {
+      const inTitle = (i.title || '').toLowerCase().includes(searchLower);
+      const inMemo = (i.memo || '').toLowerCase().includes(searchLower);
+      const inTags = (i.tags || []).some(t => t.toLowerCase().includes(searchLower));
+      if (!inTitle && !inMemo && !inTags) return false;
+    }
+    return true;
+  }).sort((a, b) => {
     const mapCmp = jaSort(a.map || '', b.map || '');
     if (mapCmp !== 0) return mapCmp;
     return jaSort(a.title || '', b.title || '');
@@ -1011,15 +1112,16 @@ function render() {
   }
 
   grid.innerHTML = list.map(i => {
-    const thumb = i.images[0] || (i.ytId ? `https://img.youtube.com/vi/${i.ytId}/hqdefault.jpg` : '');
+    const thumb = getThumbnailSrc(i);
     const badgeParts = [];
     if (i.ytId) badgeParts.push('動画');
     if (i.images.length) badgeParts.push(`画像${i.images.length}枚`);
     const badge = badgeParts.join(' / ') || 'プレビュー';
     const agentImg = agentImages[i.agent];
+    const isLongMemo = i.memo && (i.memo.split('\n').length > 2 || i.memo.length > 70);
     const memoHtml = i.memo ? `
-      <div class="memo memo-collapsed" id="memo-${i.id}">${highlight(i.memo, search)}</div>
-      ${i.memo.split('\n').length > 2 || i.memo.length > 80 ? `<div class="memo-toggle" onclick="toggleMemo(${i.id})">もっと見る</div>` : ''}
+      <div class="memo memo-collapsed ${isLongMemo ? 'long' : ''}" id="memo-${i.id}">${highlight(i.memo, search)}</div>
+      ${isLongMemo ? `<div class="memo-toggle" onclick="toggleMemo(${i.id})">もっと見る</div>` : ''}
     ` : '';
     const tagsHtml = (i.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('');
 
@@ -1055,15 +1157,6 @@ function toggleViewMode() {
 }
 
 function renderExtras() {
-  const checklistEl = document.getElementById('checklist');
-  const practiceItems = practiceList.map(id => lineups.find(l => l.id === id)).filter(Boolean);
-  checklistEl.innerHTML = practiceItems.length ? practiceItems.map(i => `
-    <div class="checklist-item">
-      <input type="checkbox" onchange="removeFromPractice(${i.id})">
-      <span onclick="openDetail(${i.id})" style="cursor:pointer;">${esc(i.title)} (${esc(i.map)})</span>
-    </div>
-  `).join('') : '<div class="hint">チェックリストは空です（詳細画面から追加できます）</div>';
-
   if (isAdmin) {
     const rankingEl = document.getElementById('rankingList');
     const ranked = [...lineups].sort((a, b) => (viewCounts[b.id] || 0) - (viewCounts[a.id] || 0)).slice(0, 10);
@@ -1074,20 +1167,6 @@ function renderExtras() {
       </div>
     `).join('') : '<div class="hint">データなし</div>';
   }
-}
-
-function addToPractice(id) {
-  if (!practiceList.includes(id)) {
-    practiceList.push(id);
-    localStorage.setItem('val_practice_list', JSON.stringify(practiceList));
-    renderExtras();
-  }
-}
-
-function removeFromPractice(id) {
-  practiceList = practiceList.filter(x => x !== id);
-  localStorage.setItem('val_practice_list', JSON.stringify(practiceList));
-  renderExtras();
 }
 
 function toggleMemo(id) {
@@ -1122,7 +1201,6 @@ function openDetail(id) {
       <h3>${esc(i.title)} ${i.isFavorite ? '★' : ''}</h3>
       <div>
         <button onclick="toggleFavorite(${i.id}); openDetail(${i.id})">${i.isFavorite ? 'お気に入り解除' : 'お気に入り'}</button>
-        <button onclick="addToPractice(${i.id})">練習リストに追加</button>
         ${isAdmin ? `<button onclick="startEdit(${i.id})">編集</button>` : ''}
         <button onclick="closeDetail()">閉じる</button>
       </div>
@@ -1151,6 +1229,7 @@ function startEdit(id) {
   if (!i) return;
   editingId = id;
   currentEditImages = [...(i.images || [])];
+  selectedThumb = i.thumbSource !== undefined ? i.thumbSource : (i.ytId ? 'yt' : 0);
   modalTitle.textContent = '定点を編集';
   saveBtn.textContent = '更新する';
   deleteBtn.style.display = 'block';
@@ -1220,7 +1299,7 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 function closeDetail() { detailBody.innerHTML = ''; closeModal('detailModal'); }
 
 function resetFilters() {
-  fMap.value = fSkill.value = fSide.value = fFav.value = fTag.value = '';
+  fMap.value = fSkill.value = fSide.value = fFav.value = '';
   fSearch.value = '';
   fAgent.value = '';
   renderAgentFilterDropdown();
@@ -1445,7 +1524,6 @@ function addGlobalTag() {
   }
   document.getElementById('newTag').value = '';
   renderCustomLists();
-  updateTagFilter();
 }
 
 async function deleteGlobalTag(name) {
@@ -1455,7 +1533,6 @@ async function deleteGlobalTag(name) {
   lineups.forEach(l => { if (l.tags) l.tags = l.tags.filter(t => t !== name); });
   saveAllLineups(lineups);
   renderCustomLists();
-  updateTagFilter();
   render();
 }
 
