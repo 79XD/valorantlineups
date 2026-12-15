@@ -18,8 +18,9 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: var(--bg); color: var(--text); padding: 24px; max-width: 1200px; margin: 0 auto; }
   header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px; gap: 10px; flex-wrap: wrap; }
-  h1 { font-size: 20px; letter-spacing: 0.05em; cursor: pointer; user-select: none; transition: opacity 0.2s; }
+  h1 { font-size: 20px; letter-spacing: 0.05em; cursor: pointer; user-select: none; transition: opacity 0.2s; display: flex; align-items: center; gap: 10px; }
   h1:hover { opacity: 0.7; }
+  .logo-crosshair { width: 28px; height: 28px; flex-shrink: 0; }
   .actions, .tags { display: flex; gap: 8px; flex-wrap: wrap; }
   button { cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--text); padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; }
   button.primary { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
@@ -106,6 +107,9 @@
   }
   .map-option:hover { opacity: 0.9; }
   .map-option.selected { box-shadow: 0 0 0 3px var(--btn); }
+  .tag-selector { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; min-height: 46px; background: var(--bg); }
+  .tag-chip { padding: 4px 10px; border-radius: 16px; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: var(--tag); user-select: none; }
+  .tag-chip.selected { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
   #imgViewer { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 300; justify-content: center; align-items: center; }
   #imgViewer.open { display: flex; }
   #imgViewer img { width: 75vw; height: auto; max-height: 75vh; object-fit: contain; border-radius: 8px; box-shadow: 0 15px 50px rgba(0,0,0,0.6); }
@@ -156,7 +160,16 @@
 </head>
 <body class="dark">
 <header>
-  <h1 onclick="location.reload()" title="クリックで再読み込み">VALORANT LINEUPS</h1>
+  <h1 onclick="location.reload()" title="クリックで再読み込み">
+    <svg class="logo-crosshair" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <rect x="46" y="8" width="8" height="28" fill="currentColor"/>
+      <rect x="46" y="64" width="8" height="28" fill="currentColor"/>
+      <rect x="8" y="46" width="28" height="8" fill="currentColor"/>
+      <rect x="64" y="46" width="28" height="8" fill="currentColor"/>
+      <rect x="46" y="46" width="8" height="8" fill="currentColor"/>
+    </svg>
+    VALORANT LINEUPS
+  </h1>
   <div class="actions">
     <span class="admin-badge" onclick="toggleAdminMode()" title="クリックで管理者モード OFF">管理者モード ON</span>
     <button onclick="toggleTheme()">白 / 黒 切替</button>
@@ -193,7 +206,16 @@
     </div>
     <input type="hidden" id="fAgent" value="">
   </div>
-  <div class="group"><label>スキル</label><select id="fSkill" onchange="render()"><option value="">すべて</option></select></div>
+  <div class="group">
+    <label>スキル</label>
+    <div class="custom-select" id="fSkillCustom">
+      <button type="button" class="custom-select-btn" onclick="toggleSkillDropdown()">
+        <span id="fSkillDisplay">すべて</span>
+      </button>
+      <div class="custom-dropdown" id="fSkillDropdown"></div>
+    </div>
+    <input type="hidden" id="fSkill" value="">
+  </div>
   <div class="group"><label>攻め / 防衛</label><select id="fSide" onchange="render()"><option value="">すべて</option><option value="攻め">攻め</option><option value="防衛">防衛</option></select></div>
   <div class="group"><label>お気に入り</label><select id="fFav" onchange="render()"><option value="">すべて</option><option value="1">お気に入りのみ</option></select></div>
 </div>
@@ -238,8 +260,9 @@
       <div class="group"><label>攻め / 防衛</label><select id="inSide"><option value="攻め">攻め</option><option value="防衛">防衛</option></select></div>
     </div>
     <div class="group admin-only">
-      <label>タグ（カンマ区切り）</label>
-      <input type="text" id="inTags" placeholder="簡単,必須">
+      <label>タグ（クリックで選択）</label>
+      <div id="tagSelector" class="tag-selector"></div>
+      <input type="hidden" id="inTags">
     </div>
     <div class="group"><label>画像①：立ち位置</label><input type="file" id="inImg1" accept="image/*"></div>
     <div class="group"><label>画像②：エイム・目印（任意）</label><input type="file" id="inImg2" accept="image/*"></div>
@@ -349,6 +372,7 @@
     </div>
     <div class="tier-admin-controls admin-only">
       <button onclick="createNewTierList()">新しいリストを作成</button>
+      <button onclick="renameTierList()">名前を変更</button>
       <button onclick="addTierItem()">アイテムを追加</button>
       <button onclick="editTierListSettings()">ティア設定</button>
       <button onclick="deleteTierList()" style="color:#d9534f; border-color:#d9534f;">このリストを削除</button>
@@ -593,6 +617,7 @@ let undoTimeout = null;
 let isAdmin = false;
 let isListMode = localStorage.getItem('val_list_mode') === '1';
 let currentTierListId = null;
+let selectedTags = [];
 
 const DB_NAME = 'valorant_lineups_db';
 const DB_VERSION = 1;
@@ -662,10 +687,7 @@ async function loadLineups() {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
       const req = store.getAll();
-      req.onsuccess = () => {
-        let data = req.result || [];
-        resolve(data);
-      };
+      req.onsuccess = () => resolve(req.result || []);
       req.onerror = () => resolve([]);
     });
   } catch { return JSON.parse(localStorage.getItem('val_lineups') || '[]'); }
@@ -718,6 +740,8 @@ const fAgentDisplay = document.getElementById('fAgentDisplay');
 const fAgentDropdown = document.getElementById('fAgentDropdown');
 const fMapDisplay = document.getElementById('fMapDisplay');
 const fMapDropdown = document.getElementById('fMapDropdown');
+const fSkillDisplay = document.getElementById('fSkillDisplay');
+const fSkillDropdown = document.getElementById('fSkillDropdown');
 const deleteBtn = document.getElementById('deleteBtn');
 const statsEl = document.getElementById('stats');
 const undoBar = document.getElementById('undoBar');
@@ -742,9 +766,7 @@ function highlight(text, query) {
 }
 
 function updateAdminBadge() {
-  if (adminBadge) {
-    adminBadge.textContent = isAdmin ? '管理者モード ON' : '管理者モード OFF';
-  }
+  if (adminBadge) adminBadge.textContent = isAdmin ? '管理者モード ON' : '管理者モード OFF';
 }
 
 function toggleAdminMode() {
@@ -822,6 +844,7 @@ function populateSelects() {
   renderAgentPicker();
   renderAgentFilterDropdown();
   renderMapFilterDropdown();
+  renderSkillFilterDropdown();
   renderCustomLists();
   if (document.getElementById('settingsModal').classList.contains('open')) renderSkillList();
   renderTierListSelect();
@@ -898,6 +921,34 @@ function selectFilterMap(map) {
   render();
 }
 
+function renderSkillFilterDropdown() {
+  const agent = fAgent.value;
+  let skills = agent ? getSkillsForAgent(agent) : [...new Set(lineups.map(i => i.skill).filter(Boolean))].sort(jaSort);
+  const current = fSkill.value;
+  let html = `<div class="filter-agent-item" onclick="selectFilterSkill('')"><div class="no-img">全</div><span>すべて</span></div>`;
+  html += skills.map(s => {
+    const key = agent ? getSkillImageKey(agent, s) : null;
+    const img = key ? skillImages[key] : null;
+    const initial = s.charAt(0);
+    return `<div class="filter-agent-item" onclick="selectFilterSkill('${esc(s)}')">${img ? `<img src="${img}" alt="">` : `<div class="no-img">${initial}</div>`}<span>${esc(s)}</span></div>`;
+  }).join('');
+  fSkillDropdown.innerHTML = html;
+  if (!current) fSkillDisplay.innerHTML = 'すべて';
+  else {
+    const key = agent ? getSkillImageKey(agent, current) : null;
+    const img = key ? skillImages[key] : null;
+    fSkillDisplay.innerHTML = (img ? `<img src="${img}" class="small-icon">` : '') + esc(current);
+  }
+}
+
+function toggleSkillDropdown() { fSkillDropdown.classList.toggle('open'); }
+function selectFilterSkill(skill) {
+  fSkill.value = skill;
+  fSkillDropdown.classList.remove('open');
+  renderSkillFilterDropdown();
+  render();
+}
+
 function renderAgentPicker() {
   const agents = getAgents();
   const current = inAgent.value;
@@ -926,12 +977,7 @@ function updateSkillOptions() {
 }
 
 function updateSkillFilter() {
-  const agent = fAgent.value;
-  let skills = agent ? getSkillsForAgent(agent) : [...new Set(lineups.map(i => i.skill).filter(Boolean))].sort(jaSort);
-  const val = fSkill.value;
-  fSkill.innerHTML = '<option value="">すべて</option>';
-  skills.forEach(s => fSkill.add(new Option(s, s)));
-  if (val && skills.includes(val)) fSkill.value = val; else fSkill.value = '';
+  renderSkillFilterDropdown();
 }
 
 function renderSkillList() {
@@ -945,6 +991,21 @@ function renderSkillList() {
     const img = skillImages[key];
     return `<div class="skill-item"><div>${img ? `<img src="${img}" class="small-icon">` : ''}<span>${esc(s)}</span></div><div><input type="file" id="skillImg_${idx}" accept="image/*" style="display:none" onchange="uploadSkillImage('${esc(agent)}', '${esc(s)}', this)"><button class="small" onclick="document.getElementById('skillImg_${idx}').click()">画像</button><button class="small" onclick="renameSkill('${esc(agent)}', '${esc(s)}')">名前変更</button><button class="small" style="color:#d9534f;" onclick="deleteSkill('${esc(agent)}', '${esc(s)}')">削除</button></div></div>`;
   }).join('');
+}
+
+function renderTagSelector() {
+  const container = document.getElementById('tagSelector');
+  if (!container) return;
+  container.innerHTML = globalTags.map(t => `
+    <span class="tag-chip ${selectedTags.includes(t) ? 'selected' : ''}" onclick="toggleTag('${esc(t)}')">${esc(t)}</span>
+  `).join('') || '<div class="hint">タグが登録されていません（設定から追加してください）</div>';
+  inTags.value = selectedTags.join(', ');
+}
+
+function toggleTag(tag) {
+  if (selectedTags.includes(tag)) selectedTags = selectedTags.filter(t => t !== tag);
+  else selectedTags.push(tag);
+  renderTagSelector();
 }
 
 function ensureDefaultTierList() {
@@ -961,12 +1022,8 @@ function ensureDefaultTierList() {
 }
 
 async function init() {
-  // ダークモードをデフォルトに
-  if (localStorage.getItem('val_theme') !== 'light') {
-    document.body.classList.add('dark');
-  } else {
-    document.body.classList.remove('dark');
-  }
+  if (localStorage.getItem('val_theme') !== 'light') document.body.classList.add('dark');
+  else document.body.classList.remove('dark');
   if (sessionStorage.getItem('val_admin') === '1') {
     isAdmin = true;
     document.body.classList.add('admin');
@@ -982,6 +1039,7 @@ async function init() {
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#fAgentCustom')) fAgentDropdown.classList.remove('open');
     if (!e.target.closest('#fMapCustom')) fMapDropdown.classList.remove('open');
+    if (!e.target.closest('#fSkillCustom')) fSkillDropdown.classList.remove('open');
   });
 }
 
@@ -991,9 +1049,7 @@ function getYtId(url) {
 }
 
 function getThumbnailSrc(item) {
-  if (item.thumbSource === 'yt' && item.ytId) {
-    return `https://img.youtube.com/vi/${item.ytId}/hqdefault.jpg`;
-  }
+  if (item.thumbSource === 'yt' && item.ytId) return `https://img.youtube.com/vi/${item.ytId}/hqdefault.jpg`;
   const idx = typeof item.thumbSource === 'number' ? item.thumbSource : 0;
   if (item.images && item.images[idx]) return item.images[idx];
   if (item.images && item.images[0]) return item.images[0];
@@ -1030,23 +1086,12 @@ function updateThumbOptions() {
   const ytUrl = inYt.value.trim();
   const ytId = getYtId(ytUrl);
   const options = [];
-
-  if (ytId) {
-    options.push({ type: 'yt', src: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`, label: 'YouTube' });
-  }
-  currentEditImages.forEach((src, idx) => {
-    options.push({ type: idx, src, label: `画像${idx + 1}` });
-  });
-
-  if (!options.length) {
-    container.style.display = 'none';
-    return;
-  }
+  if (ytId) options.push({ type: 'yt', src: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`, label: 'YouTube' });
+  currentEditImages.forEach((src, idx) => options.push({ type: idx, src, label: `画像${idx + 1}` }));
+  if (!options.length) { container.style.display = 'none'; return; }
   container.style.display = 'block';
-
   if (selectedThumb === 'yt' && !ytId) selectedThumb = 0;
   if (typeof selectedThumb === 'number' && selectedThumb >= currentEditImages.length) selectedThumb = 0;
-
   selectEl.innerHTML = options.map(opt => `
     <div class="thumb-option ${opt.type === selectedThumb ? 'selected' : ''}" onclick="selectThumb(${JSON.stringify(opt.type)})">
       <img src="${opt.src}" alt="">
@@ -1055,10 +1100,7 @@ function updateThumbOptions() {
   `).join('');
 }
 
-function selectThumb(type) {
-  selectedThumb = type;
-  updateThumbOptions();
-}
+function selectThumb(type) { selectedThumb = type; updateThumbOptions(); }
 
 function renderImgPreview() {
   const container = document.getElementById('imgPreviewContainer');
@@ -1106,18 +1148,18 @@ function removeImage(idx) {
 
 function openAdd() {
   if (!isAdmin) return;
-  editingId = null; currentEditImages = [];
-  selectedThumb = 'yt';
+  editingId = null; currentEditImages = []; selectedThumb = 'yt'; selectedTags = [];
   modalTitle.textContent = '新しい定点を登録';
   saveBtn.textContent = '登録する';
   deleteBtn.style.display = 'none';
-  inTitle.value = inYt.value = inMemo.value = inTags.value = '';
+  inTitle.value = inYt.value = inMemo.value = '';
   inAgent.value = '';
   inSkill.innerHTML = '<option value="">キャラを選択してください</option>';
   inSkill.disabled = true;
   inImg1.value = inImg2.value = inImg3.value = '';
   renderImgPreview();
   renderAgentPicker();
+  renderTagSelector();
   openModal('addModal');
 }
 
@@ -1134,7 +1176,7 @@ async function save() {
     const newImgs = (await Promise.all([compress(f1), compress(f2), compress(f3)])).filter(Boolean);
     images = images.concat(newImgs);
   }
-  const tags = inTags.value.split(/[,、]/).map(t => t.trim()).filter(Boolean);
+  const tags = selectedTags.slice();
   tags.forEach(t => { if (!globalTags.includes(t)) globalTags.push(t); });
   localStorage.setItem('val_global_tags', JSON.stringify(globalTags));
 
@@ -1158,7 +1200,7 @@ async function save() {
   }
   await saveAllLineups(lineups);
   closeModal('addModal');
-  editingId = null; currentEditImages = [];
+  editingId = null; currentEditImages = []; selectedTags = [];
   populateSelects();
   render();
   renderExtras();
@@ -1327,6 +1369,7 @@ function startEdit(id) {
   editingId = id;
   currentEditImages = [...(i.images || [])];
   selectedThumb = i.thumbSource !== undefined ? i.thumbSource : (i.ytId ? 'yt' : 0);
+  selectedTags = [...(i.tags || [])];
   modalTitle.textContent = '定点を編集';
   saveBtn.textContent = '更新する';
   deleteBtn.style.display = 'block';
@@ -1336,12 +1379,12 @@ function startEdit(id) {
   inSide.value = i.side || '攻め';
   inYt.value = i.ytId ? `https://youtu.be/${i.ytId}` : '';
   inMemo.value = i.memo || '';
-  inTags.value = (i.tags || []).join(', ');
   inImg1.value = inImg2.value = inImg3.value = '';
   renderAgentPicker();
   updateSkillOptions();
   if (i.skill) inSkill.value = i.skill;
   renderImgPreview();
+  renderTagSelector();
   closeDetail();
   openModal('addModal');
 }
@@ -1401,6 +1444,7 @@ function resetFilters() {
   fAgent.value = '';
   renderAgentFilterDropdown();
   renderMapFilterDropdown();
+  renderSkillFilterDropdown();
   updateSkillFilter();
   render();
 }
@@ -1432,9 +1476,7 @@ function exportData() {
 
 function generateShareableHTML() {
   if (!isAdmin) return;
-  const dataObj = {
-    lineups, customMaps, customAgents, customSkills, deletedSkills, agentImages, skillImages, mapImages, globalTags, tierLists
-  };
+  const dataObj = { lineups, customMaps, customAgents, customSkills, deletedSkills, agentImages, skillImages, mapImages, globalTags, tierLists };
   const dataStr = JSON.stringify(dataObj);
   const htmlContent = `<!DOCTYPE html>
 <html lang="ja">
@@ -1773,7 +1815,7 @@ async function createNewTierList() {
     id: Date.now(),
     name: name.trim(),
     tiers: ['S', 'A', 'B', 'C', 'D'],
-    items: []  // 自動追加しない
+    items: []
   };
   tierLists.push(newList);
   localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
@@ -1781,6 +1823,20 @@ async function createNewTierList() {
   document.getElementById('tierListSelect').value = newList.id;
   loadTierList();
   showAlert('作成しました');
+}
+
+async function renameTierList() {
+  if (!isAdmin || !currentTierListId) return;
+  const tl = tierLists.find(t => t.id == currentTierListId);
+  if (!tl) return;
+  const newName = await showPrompt('新しい名前を入力', tl.name);
+  if (newName && newName.trim()) {
+    tl.name = newName.trim();
+    localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
+    renderTierListSelect();
+    document.getElementById('tierListSelect').value = tl.id;
+    showAlert('名前を変更しました');
+  }
 }
 
 async function deleteTierList() {
