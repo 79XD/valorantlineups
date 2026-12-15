@@ -87,18 +87,18 @@
   .agent-picker { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow-y: auto; padding: 4px; border: 1px solid var(--border); border-radius: 6px; }
   .agent-item { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 6px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; text-align: center; font-size: 11px; }
   .agent-item.selected { border-color: var(--btn); background: var(--tag); }
-  .agent-item img, .filter-agent-item img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; background: #333; }
-  .agent-item .no-img, .filter-agent-item .no-img { width: 36px; height: 36px; background: #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 14px; }
+  .agent-item img, .filter-agent-item img, .filter-map-item img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; background: #333; }
+  .agent-item .no-img, .filter-agent-item .no-img, .filter-map-item .no-img { width: 36px; height: 36px; background: #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 14px; }
   .custom-select { position: relative; }
   .custom-select-btn { width: 100%; padding: 9px 32px 9px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; position: relative; }
   .custom-select-btn::after { content: ""; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: center; pointer-events: none; }
   body.dark .custom-select-btn::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); }
   .custom-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; max-height: 280px; overflow-y: auto; z-index: 50; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
   .custom-dropdown.open { display: block; }
-  .filter-agent-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; min-height: 48px; }
-  .filter-agent-item:hover { background: var(--tag); }
-  .filter-agent-item img, .filter-agent-item .no-img { width: 32px; height: 32px; min-width: 32px; min-height: 32px; flex-shrink: 0; object-fit: cover; border-radius: 4px; }
-  .filter-agent-item span { flex: 1; font-size: 14px; line-height: 1.35; word-break: break-word; }
+  .filter-agent-item, .filter-map-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; min-height: 48px; }
+  .filter-agent-item:hover, .filter-map-item:hover { background: var(--tag); }
+  .filter-agent-item img, .filter-agent-item .no-img, .filter-map-item img, .filter-map-item .no-img { width: 32px; height: 32px; min-width: 32px; min-height: 32px; flex-shrink: 0; object-fit: cover; border-radius: 4px; }
+  .filter-agent-item span, .filter-map-item span { flex: 1; font-size: 14px; line-height: 1.35; word-break: break-word; }
   #imgViewer { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 300; justify-content: center; align-items: center; }
   #imgViewer.open { display: flex; }
   #imgViewer img { width: 75vw; height: auto; max-height: 75vh; object-fit: contain; border-radius: 8px; box-shadow: 0 15px 50px rgba(0,0,0,0.6); }
@@ -126,6 +126,18 @@
   #dialogInput { display: none; }
   .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 
+  /* マップ画像関連 */
+  .map-card { background-size: cover; background-position: center; border-radius: 8px; overflow: hidden; position: relative; min-height: 80px; display: flex; align-items: flex-end; }
+  .map-card span { background: rgba(0,0,0,0.6); color: #fff; padding: 6px 10px; width: 100%; font-weight: 600; }
+
+  /* ティアリスト関連 */
+  .tier-list-container { margin-top: 20px; }
+  .tier-row { display: flex; align-items: center; margin-bottom: 8px; background: var(--card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .tier-label { width: 60px; text-align: center; font-weight: 700; padding: 10px 0; background: #333; color: #fff; }
+  .tier-agents { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; flex: 1; min-height: 50px; }
+  .tier-agent { background: var(--tag); padding: 4px 8px; border-radius: 4px; font-size: 13px; display: flex; align-items: center; gap: 4px; }
+  .tier-admin-controls { margin-bottom: 16px; }
+
   @media (max-width: 700px) {
     body { padding: 12px; }
     .filters { padding: 10px; gap: 8px; }
@@ -139,8 +151,9 @@
 <header>
   <h1 onclick="location.reload()" title="クリックで再読み込み">VALORANT LINEUPS</h1>
   <div class="actions">
-    <span class="admin-badge" onclick="toggleAdminMode()" title="クリックで管理者モード ON/OFF">管理者モード OFF</span>
+    <span class="admin-badge" onclick="toggleAdminMode()" title="クリックで管理者モード OFF">管理者モード ON</span>
     <button onclick="toggleTheme()">白 / 黒 切替</button>
+    <button onclick="openTierList()">ティアリスト</button>
     <button class="admin-only" onclick="openSettings()">設定</button>
     <button class="admin-only" onclick="exportData()">保存(バックアップ)</button>
     <button class="admin-only" onclick="generateShareableHTML()">共有用HTMLを生成</button>
@@ -153,7 +166,16 @@
 
 <div class="filters">
   <div class="group search-group"><label>検索</label><input type="text" id="fSearch" placeholder="タイトル・メモ・タグ" oninput="render()" onkeydown="checkAdminKey(event)"></div>
-  <div class="group"><label>マップ</label><select id="fMap" onchange="render()"><option value="">すべて</option></select></div>
+  <div class="group">
+    <label>マップ</label>
+    <div class="custom-select" id="fMapCustom">
+      <button type="button" class="custom-select-btn" onclick="toggleMapDropdown()">
+        <span id="fMapDisplay">すべて</span>
+      </button>
+      <div class="custom-dropdown" id="fMapDropdown"></div>
+    </div>
+    <input type="hidden" id="fMap" value="">
+  </div>
   <div class="group">
     <label>キャラ</label>
     <div class="custom-select" id="fAgentCustom">
@@ -260,6 +282,14 @@
     <div id="customMapList"></div>
     <hr style="border:none; border-top:1px solid var(--border); margin:8px 0;">
     <div class="group">
+      <label>マップ画像の設定</label>
+      <select id="mapImageSelect"></select>
+      <input type="file" id="mapImageFile" accept="image/*" style="margin-top:6px;">
+      <button onclick="uploadMapImage()">画像を設定</button>
+      <div id="mapImagePreview" style="margin-top:6px;"></div>
+    </div>
+    <hr style="border:none; border-top:1px solid var(--border); margin:8px 0;">
+    <div class="group">
       <label>新しいキャラを追加（スキルも同時に登録）</label>
       <input type="text" id="newAgent" placeholder="キャラ名">
       <input type="text" id="newAgentSkills" placeholder="スキル名をカンマ区切りで（例：スモーク,モロトフ）">
@@ -296,6 +326,24 @@
     <div style="display:flex; justify-content:flex-end; margin-top:8px;">
       <button onclick="closeModal('settingsModal')">閉じる</button>
     </div>
+  </div>
+</div>
+
+<!-- ティアリストモーダル -->
+<div class="modal" id="tierModal">
+  <div class="modal-box modal-lg">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>エージェントティアリスト</h3>
+      <button onclick="closeModal('tierModal')">閉じる</button>
+    </div>
+    <div class="tier-admin-controls admin-only">
+      <div class="row">
+        <input type="text" id="newTierListName" placeholder="新しいティアリスト名">
+        <button onclick="createTierList()">作成</button>
+      </div>
+    </div>
+    <div id="tierListSelect" style="margin-bottom:16px;"></div>
+    <div id="tierListContent"></div>
   </div>
 </div>
 
@@ -457,6 +505,9 @@ const DEFAULT_DATA = {
     "フェイド": [
       "ホウント",
       "プラウラー"
+    ],
+    "ネオン": [
+      "リレーボルト"
     ]
   },
   "deletedSkills": {
@@ -466,13 +517,18 @@ const DEFAULT_DATA = {
     "フェイド": [
       "ハウント",
       "プロウラー"
+    ],
+    "ネオン": [
+      "リレイ",
+      "リレ-"
     ]
   },
   "agentImages": {},
-  "skillImages": {}
-  };
+  "skillImages": {},
+  "globalTags": []
+};
 
-const DEFAULT_MAPS = ["アセント","バインド","ヘイヴン","スプリット","アイスボックス","ブリーズ","フラクチャー","パール","ロータス","サンセット","アビス"];
+const DEFAULT_MAPS = ["アセント","バインド","ヘイヴン","スプリット","アイスボックス","ブリーズ","フラクチャー","パール","ロータス","サンセット","アビス","カロード","サミット"];
 const DEFAULT_AGENTS = ["アストラ","ヴァイパー","ヴァイス","オーメン","KAY/O","キルジョイ","クローヴ","ゲッコー","サイファー","ジェット","スカイ","セージ","ソーヴァ","チェンバー","デッドロック","ネオン","ハーバー","フェイド","フェニックス","ブリーチ","ブリムストーン","ヨル","レイズ","レイナ","ウェイレイ","テホ","アイソ","ヴィトー","ミクス","ハッシュ"];
 
 const DEFAULT_SKILLS = {
@@ -514,15 +570,18 @@ let deletedSkills = JSON.parse(localStorage.getItem('val_deleted_skills') || '{}
 let agentImages = JSON.parse(localStorage.getItem('val_agent_images') || '{}');
 let skillImages = JSON.parse(localStorage.getItem('val_skill_images') || '{}');
 let globalTags = JSON.parse(localStorage.getItem('val_global_tags') || '[]');
+let mapImages = JSON.parse(localStorage.getItem('val_map_images') || '{}');
+let tierLists = JSON.parse(localStorage.getItem('val_tier_lists') || '[]');
 let viewCounts = JSON.parse(localStorage.getItem('val_view_counts') || '{}');
 
 let editingId = null;
 let currentEditImages = [];
-let selectedThumb = 'yt'; // 'yt' or index number
+let selectedThumb = 'yt';
 let lastDeleted = null;
 let undoTimeout = null;
 let isAdmin = false;
 let isListMode = localStorage.getItem('val_list_mode') === '1';
+let currentTierListId = null;
 
 const DB_NAME = 'valorant_lineups_db';
 const DB_VERSION = 1;
@@ -611,6 +670,8 @@ async function loadLineups() {
           agentImages = DEFAULT_DATA.agentImages || {};
           skillImages = DEFAULT_DATA.skillImages || {};
           globalTags = DEFAULT_DATA.globalTags || [];
+          mapImages = DEFAULT_DATA.mapImages || {};
+          tierLists = DEFAULT_DATA.tierLists || [];
           localStorage.setItem('val_custom_maps', JSON.stringify(customMaps));
           localStorage.setItem('val_custom_agents', JSON.stringify(customAgents));
           localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
@@ -618,6 +679,8 @@ async function loadLineups() {
           localStorage.setItem('val_agent_images', JSON.stringify(agentImages));
           localStorage.setItem('val_skill_images', JSON.stringify(skillImages));
           localStorage.setItem('val_global_tags', JSON.stringify(globalTags));
+          localStorage.setItem('val_map_images', JSON.stringify(mapImages));
+          localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
           saveAllLineups(data);
         }
         resolve(data);
@@ -672,6 +735,8 @@ const modalTitle = document.getElementById('modalTitle');
 const agentPicker = document.getElementById('agentPicker');
 const fAgentDisplay = document.getElementById('fAgentDisplay');
 const fAgentDropdown = document.getElementById('fAgentDropdown');
+const fMapDisplay = document.getElementById('fMapDisplay');
+const fMapDropdown = document.getElementById('fMapDropdown');
 const deleteBtn = document.getElementById('deleteBtn');
 const statsEl = document.getElementById('stats');
 const undoBar = document.getElementById('undoBar');
@@ -696,8 +761,12 @@ function highlight(text, query) {
 }
 
 function updateAdminBadge() {
-  adminBadge.textContent = isAdmin ? '管理者モード ON' : '管理者モード OFF';
-  adminBadge.style.display = 'inline-block';
+  if (isAdmin) {
+    adminBadge.textContent = '管理者モード ON';
+    adminBadge.style.display = 'inline-block';
+  } else {
+    adminBadge.style.display = 'none';
+  }
 }
 
 function toggleAdminMode() {
@@ -708,21 +777,6 @@ function toggleAdminMode() {
     updateAdminBadge();
     render();
     renderExtras();
-  } else {
-    // オフの状態からオンにする場合はキー入力が必要
-    showPrompt('管理者キーを入力').then(key => {
-      if (key === ADMIN_KEY) {
-        isAdmin = true;
-        document.body.classList.add('admin');
-        sessionStorage.setItem('val_admin', '1');
-        updateAdminBadge();
-        render();
-        renderExtras();
-        showAlert('管理者モードになりました');
-      } else if (key !== null) {
-        showAlert('キーが違います');
-      }
-    });
   }
 }
 
@@ -743,14 +797,11 @@ function checkAdminKey(e) {
 function populateSelects() {
   const maps = getMaps();
   const agents = getAgents();
-  [fMap, inMap].forEach(sel => {
-    const val = sel.value;
-    sel.innerHTML = sel === fMap ? '<option value="">すべて</option>' : '';
-    maps.forEach(m => sel.add(new Option(m, m)));
-    if (val) sel.value = val;
-  });
+  inMap.innerHTML = '';
+  maps.forEach(m => inMap.add(new Option(m, m)));
   const skillAgentSelect = document.getElementById('skillAgentSelect');
   const agentImageSelect = document.getElementById('agentImageSelect');
+  const mapImageSelect = document.getElementById('mapImageSelect');
   if (skillAgentSelect) {
     const val = skillAgentSelect.value;
     skillAgentSelect.innerHTML = '';
@@ -764,9 +815,17 @@ function populateSelects() {
     if (val) agentImageSelect.value = val;
     updateAgentImagePreview();
   }
+  if (mapImageSelect) {
+    const val = mapImageSelect.value;
+    mapImageSelect.innerHTML = '';
+    maps.forEach(m => mapImageSelect.add(new Option(m, m)));
+    if (val) mapImageSelect.value = val;
+    updateMapImagePreview();
+  }
   updateSkillFilter();
   renderAgentPicker();
   renderAgentFilterDropdown();
+  renderMapFilterDropdown();
   renderCustomLists();
   if (document.getElementById('settingsModal').classList.contains('open')) renderSkillList();
 }
@@ -792,6 +851,31 @@ function renderCustomLists() {
       <div class="custom-item"><span>${esc(t)}</span><button class="small" style="color:#d9534f;" onclick="deleteGlobalTag('${esc(t)}')">削除</button></div>
     `).join('') : '<div class="hint">タグなし</div>';
   }
+}
+
+function renderMapFilterDropdown() {
+  const maps = getMaps();
+  const current = fMap.value;
+  let html = `<div class="filter-map-item" onclick="selectFilterMap('')"><div class="no-img">全</div><span>すべて</span></div>`;
+  html += maps.map(m => {
+    const img = mapImages[m];
+    const initial = m.charAt(0);
+    return `<div class="filter-map-item" onclick="selectFilterMap('${esc(m)}')">${img ? `<img src="${img}" alt="">` : `<div class="no-img">${initial}</div>`}<span>${esc(m)}</span></div>`;
+  }).join('');
+  fMapDropdown.innerHTML = html;
+  if (!current) fMapDisplay.innerHTML = 'すべて';
+  else {
+    const img = mapImages[current];
+    fMapDisplay.innerHTML = (img ? `<img src="${img}" class="small-icon">` : '') + esc(current);
+  }
+}
+
+function toggleMapDropdown() { fMapDropdown.classList.toggle('open'); }
+function selectFilterMap(map) {
+  fMap.value = map;
+  fMapDropdown.classList.remove('open');
+  renderMapFilterDropdown();
+  render();
 }
 
 function renderAgentFilterDropdown() {
@@ -885,6 +969,7 @@ async function init() {
   renderExtras();
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#fAgentCustom')) fAgentDropdown.classList.remove('open');
+    if (!e.target.closest('#fMapCustom')) fMapDropdown.classList.remove('open');
   });
 }
 
@@ -947,7 +1032,6 @@ function updateThumbOptions() {
   }
   container.style.display = 'block';
 
-  // デフォルト選択
   if (selectedThumb === 'yt' && !ytId) selectedThumb = 0;
   if (typeof selectedThumb === 'number' && selectedThumb >= currentEditImages.length) selectedThumb = 0;
 
@@ -990,7 +1074,6 @@ function drop(e, targetIdx) {
   if (dragIdx === null || dragIdx === targetIdx) return;
   const item = currentEditImages.splice(dragIdx, 1)[0];
   currentEditImages.splice(targetIdx, 0, item);
-  // サムネインデックス調整
   if (typeof selectedThumb === 'number') {
     if (selectedThumb === dragIdx) selectedThumb = targetIdx;
     else if (dragIdx < selectedThumb && targetIdx >= selectedThumb) selectedThumb--;
@@ -1118,6 +1201,7 @@ function render() {
     if (i.images.length) badgeParts.push(`画像${i.images.length}枚`);
     const badge = badgeParts.join(' / ') || 'プレビュー';
     const agentImg = agentImages[i.agent];
+    const mapImg = mapImages[i.map];
     const isLongMemo = i.memo && (i.memo.split('\n').length > 2 || i.memo.length > 70);
     const memoHtml = i.memo ? `
       <div class="memo memo-collapsed ${isLongMemo ? 'long' : ''}" id="memo-${i.id}">${highlight(i.memo, search)}</div>
@@ -1135,7 +1219,7 @@ function render() {
         </div>
         <div class="body">
           <div class="tags">
-            <span class="tag">${esc(i.map)}</span>
+            <span class="tag">${mapImg ? `<img src="${mapImg}" class="small-icon">` : ''}${esc(i.map)}</span>
             <span class="tag">${agentImg ? `<img src="${agentImg}" class="small-icon">` : ''}${highlight(i.agent, search)}</span>
             ${i.skill ? `<span class="tag">${highlight(i.skill, search)}</span>` : ''}
             <span class="tag">${esc(i.side)}</span>
@@ -1193,6 +1277,7 @@ function openDetail(id) {
   const agentImg = agentImages[i.agent];
   const skillKey = getSkillImageKey(i.agent, i.skill);
   const skillImg = skillImages[skillKey];
+  const mapImg = mapImages[i.map];
   const imagesHtml = i.images.length ? `<div class="imgs">${i.images.map((s, idx) => `<div><label>${labels[idx] || '画像'}</label><img src="${s}" alt="" onclick="openImgViewer('${s}')"></div>`).join('')}</div>` : '';
   const ytHtml = i.ytId ? `<div class="yt-container"><iframe src="https://www.youtube.com/embed/${i.ytId}" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>` : '';
   const tagsHtml = (i.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('');
@@ -1206,7 +1291,7 @@ function openDetail(id) {
       </div>
     </div>
     <div class="tags" style="margin-bottom:12px;">
-      <span class="tag">${esc(i.map)}</span>
+      <span class="tag">${mapImg ? `<img src="${mapImg}" class="small-icon">` : ''}${esc(i.map)}</span>
       <span class="tag">${agentImg ? `<img src="${agentImg}" class="small-icon">` : ''}${esc(i.agent)}</span>
       ${i.skill ? `<span class="tag">${skillImg ? `<img src="${skillImg}" class="small-icon">` : ''}${esc(i.skill)}</span>` : ''}
       <span class="tag">${esc(i.side)}</span>
@@ -1303,6 +1388,7 @@ function resetFilters() {
   fSearch.value = '';
   fAgent.value = '';
   renderAgentFilterDropdown();
+  renderMapFilterDropdown();
   updateSkillFilter();
   render();
 }
@@ -1320,7 +1406,7 @@ function esc(s) {
 function exportData() {
   if (!isAdmin) return;
   const a = document.createElement('a');
-  const exportObj = { lineups, customMaps, customAgents, customSkills, deletedSkills, agentImages, skillImages, globalTags };
+  const exportObj = { lineups, customMaps, customAgents, customSkills, deletedSkills, agentImages, skillImages, globalTags, mapImages, tierLists };
   a.href = URL.createObjectURL(new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' }));
   a.download = `valorant_lineups_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
@@ -1330,7 +1416,7 @@ function exportData() {
 function generateShareableHTML() {
   if (!isAdmin) return;
   const dataObj = {
-    lineups, customMaps, customAgents, customSkills, deletedSkills, agentImages, skillImages, globalTags
+    lineups, customMaps, customAgents, customSkills, deletedSkills, agentImages, skillImages, globalTags, mapImages, tierLists
   };
   const dataStr = JSON.stringify(dataObj);
   const htmlContent = `<!DOCTYPE html>
@@ -1377,6 +1463,8 @@ function importData(e) {
         agentImages = data.agentImages || {};
         skillImages = data.skillImages || {};
         globalTags = data.globalTags || [];
+        mapImages = data.mapImages || {};
+        tierLists = data.tierLists || [];
         localStorage.setItem('val_custom_maps', JSON.stringify(customMaps));
         localStorage.setItem('val_custom_agents', JSON.stringify(customAgents));
         localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
@@ -1384,6 +1472,8 @@ function importData(e) {
         localStorage.setItem('val_agent_images', JSON.stringify(agentImages));
         localStorage.setItem('val_skill_images', JSON.stringify(skillImages));
         localStorage.setItem('val_global_tags', JSON.stringify(globalTags));
+        localStorage.setItem('val_map_images', JSON.stringify(mapImages));
+        localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
       } else return showAlert('正しい形式ではありません');
       await saveAllLineups(lineups);
       populateSelects();
@@ -1404,7 +1494,7 @@ function openSettings() {
   document.getElementById('addSkillName').value = '';
   document.getElementById('newTag').value = '';
   openModal('settingsModal');
-  setTimeout(() => { renderSkillList(); updateAgentImagePreview(); renderCustomLists(); }, 50);
+  setTimeout(() => { renderSkillList(); updateAgentImagePreview(); updateMapImagePreview(); renderCustomLists(); }, 50);
 }
 
 async function addCustomMap() {
@@ -1558,6 +1648,28 @@ function updateAgentImagePreview() {
     : '<div class="hint">画像なし</div>';
 }
 
+async function uploadMapImage() {
+  const map = document.getElementById('mapImageSelect').value;
+  const file = document.getElementById('mapImageFile').files[0];
+  if (!map || !file) return showAlert('マップと画像を選択してください');
+  const data = await compress(file);
+  if (!data) return showAlert('画像の処理に失敗しました');
+  mapImages[map] = data;
+  localStorage.setItem('val_map_images', JSON.stringify(mapImages));
+  document.getElementById('mapImageFile').value = '';
+  updateMapImagePreview();
+  populateSelects();
+  showAlert('マップ画像を設定しました');
+}
+
+function updateMapImagePreview() {
+  const map = document.getElementById('mapImageSelect').value;
+  const prev = document.getElementById('mapImagePreview');
+  prev.innerHTML = map && mapImages[map]
+    ? `<img src="${mapImages[map]}" style="width:120px; height:70px; object-fit:cover; border-radius:6px;">`
+    : '<div class="hint">画像なし</div>';
+}
+
 async function uploadSkillImage(agent, skill, input) {
   const file = input.files[0];
   if (!file) return;
@@ -1571,7 +1683,108 @@ async function uploadSkillImage(agent, skill, input) {
   showAlert('スキル画像を設定しました');
 }
 
+// ===== ティアリスト機能 =====
+function openTierList() {
+  renderTierListSelector();
+  openModal('tierModal');
+}
+
+function renderTierListSelector() {
+  const selectEl = document.getElementById('tierListSelect');
+  if (!tierLists.length) {
+    selectEl.innerHTML = '<div class="hint">ティアリストがありません' + (isAdmin ? '（上で作成してください）' : '') + '</div>';
+    document.getElementById('tierListContent').innerHTML = '';
+    return;
+  }
+  let html = '<select id="tierSelect" onchange="loadTierList(this.value)" style="width:100%; margin-bottom:8px;">';
+  tierLists.forEach(tl => {
+    html += `<option value="${tl.id}">${esc(tl.name)}</option>`;
+  });
+  html += '</select>';
+  if (isAdmin) {
+    html += `<button class="small admin-only" onclick="deleteCurrentTierList()" style="color:#d9534f;">このティアリストを削除</button>`;
+  }
+  selectEl.innerHTML = html;
+  if (tierLists.length) loadTierList(tierLists[0].id);
+}
+
+function loadTierList(id) {
+  currentTierListId = id;
+  const tl = tierLists.find(t => t.id == id);
+  if (!tl) return;
+  const content = document.getElementById('tierListContent');
+  const tiers = ['S', 'A', 'B', 'C', 'D'];
+  let html = '';
+  tiers.forEach(tier => {
+    const agents = (tl.tiers && tl.tiers[tier]) || [];
+    html += `
+      <div class="tier-row">
+        <div class="tier-label">${tier}</div>
+        <div class="tier-agents" id="tier-${tier}">
+          ${agents.map(a => {
+            const img = agentImages[a];
+            return `<div class="tier-agent">${img ? `<img src="${img}" class="small-icon">` : ''}${esc(a)}</div>`;
+          }).join('') || '<span class="hint">なし</span>'}
+        </div>
+      </div>
+    `;
+  });
+  if (isAdmin) {
+    html += `
+      <div class="admin-only" style="margin-top:16px;">
+        <h4>エージェントを追加</h4>
+        <div class="row">
+          <select id="addAgentToTier">${getAgents().map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('')}</select>
+          <select id="targetTier"><option>S</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+          <button onclick="addAgentToTier()">追加</button>
+        </div>
+      </div>
+    `;
+  }
+  content.innerHTML = html;
+}
+
+function createTierList() {
+  if (!isAdmin) return;
+  const name = document.getElementById('newTierListName').value.trim();
+  if (!name) return showAlert('名前を入力してください');
+  const newList = {
+    id: Date.now(),
+    name,
+    tiers: { S: [], A: [], B: [], C: [], D: [] }
+  };
+  tierLists.push(newList);
+  localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
+  document.getElementById('newTierListName').value = '';
+  renderTierListSelector();
+  showAlert('ティアリストを作成しました');
+}
+
+function addAgentToTier() {
+  if (!isAdmin || !currentTierListId) return;
+  const agent = document.getElementById('addAgentToTier').value;
+  const tier = document.getElementById('targetTier').value;
+  const tl = tierLists.find(t => t.id == currentTierListId);
+  if (!tl) return;
+  if (!tl.tiers) tl.tiers = { S: [], A: [], B: [], C: [], D: [] };
+  if (!tl.tiers[tier]) tl.tiers[tier] = [];
+  if (!tl.tiers[tier].includes(agent)) {
+    tl.tiers[tier].push(agent);
+    localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
+    loadTierList(currentTierListId);
+  }
+}
+
+async function deleteCurrentTierList() {
+  if (!isAdmin || !currentTierListId) return;
+  if (!(await showConfirm('このティアリストを削除しますか？'))) return;
+  tierLists = tierLists.filter(t => t.id != currentTierListId);
+  localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
+  renderTierListSelector();
+}
+
 document.getElementById('agentImageSelect').addEventListener('change', updateAgentImagePreview);
+document.getElementById('mapImageSelect').addEventListener('change', updateMapImagePreview);
 init();
 </script>
 </body>
