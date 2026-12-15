@@ -59,7 +59,7 @@
   .thumb { width: 100%; height: 170px; background: #000; position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #888; font-size: 13px; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; }
   .badge { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
-  .yt-badge { position: absolute; top: 8px; left: 8px; background: #cc0000; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+  .yt-badge { position: absolute; top: 8px; left: 8px; background: #cc0000; color: #fff; font-size: 14px; font-weight: 700; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
   .fav-btn { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
   .fav-btn.active { color: #ffd700; }
   .body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
@@ -351,6 +351,7 @@
       <button onclick="createNewTierList()">新しいリストを作成</button>
       <button onclick="addTierItem()">アイテムを追加</button>
       <button onclick="editTierListSettings()">ティア設定</button>
+      <button onclick="deleteTierList()" style="color:#d9534f; border-color:#d9534f;">このリストを削除</button>
     </div>
     <div id="tierDisplay"></div>
   </div>
@@ -663,11 +664,6 @@ async function loadLineups() {
       const req = store.getAll();
       req.onsuccess = () => {
         let data = req.result || [];
-        if (data.length === 0 && DEFAULT_DATA.lineups && DEFAULT_DATA.lineups.length) {
-          data = DEFAULT_DATA.lineups || [];
-          // ... 他のデフォルトもロード（省略せず必要なら追加）
-          saveAllLineups(data);
-        }
         resolve(data);
       };
       req.onerror = () => resolve([]);
@@ -951,9 +947,26 @@ function renderSkillList() {
   }).join('');
 }
 
+function ensureDefaultTierList() {
+  if (tierLists.length === 0) {
+    const agentList = {
+      id: Date.now(),
+      name: 'エージェント',
+      tiers: ['S', 'A', 'B', 'C', 'D'],
+      items: getAgents().map(a => ({ id: 'agent_' + a, name: a, image: agentImages[a] || '' }))
+    };
+    tierLists.push(agentList);
+    localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
+  }
+}
+
 async function init() {
-  if (localStorage.getItem('val_theme') !== 'light') document.body.classList.add('dark');
-  else document.body.classList.remove('dark');
+  // ダークモードをデフォルトに
+  if (localStorage.getItem('val_theme') !== 'light') {
+    document.body.classList.add('dark');
+  } else {
+    document.body.classList.remove('dark');
+  }
   if (sessionStorage.getItem('val_admin') === '1') {
     isAdmin = true;
     document.body.classList.add('admin');
@@ -962,6 +975,7 @@ async function init() {
   if (isListMode) grid.classList.add('list-mode');
   document.getElementById('viewModeBtn').textContent = isListMode ? 'グリッド表示' : 'リスト表示';
   lineups = await loadLineups();
+  ensureDefaultTierList();
   populateSelects();
   render();
   renderExtras();
@@ -1199,6 +1213,8 @@ function render() {
     if (i.images.length) badgeParts.push(`画像${i.images.length}枚`);
     const badge = badgeParts.join(' / ') || 'プレビュー';
     const agentImg = agentImages[i.agent];
+    const skillKey = getSkillImageKey(i.agent, i.skill);
+    const skillImg = skillImages[skillKey];
     const isLongMemo = i.memo && (i.memo.split('\n').length > 2 || i.memo.length > 70);
     const memoHtml = i.memo ? `
       <div class="memo memo-collapsed ${isLongMemo ? 'long' : ''}" id="memo-${i.id}">${highlight(i.memo, search)}</div>
@@ -1210,7 +1226,7 @@ function render() {
       <div class="card ${i.isFavorite ? 'favorite' : ''}">
         <div class="thumb" onclick="openDetail(${i.id})">
           ${thumb ? `<img src="${thumb}" alt="">` : 'プレビューなし'}
-          ${i.ytId ? '<span class="yt-badge">YT</span>' : ''}
+          ${i.ytId ? '<span class="yt-badge">▶</span>' : ''}
           <span class="badge">${badge}</span>
           <button class="fav-btn ${i.isFavorite ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite(${i.id})">${i.isFavorite ? '★' : '☆'}</button>
         </div>
@@ -1218,7 +1234,7 @@ function render() {
           <div class="tags">
             <span class="tag">${esc(i.map)}</span>
             <span class="tag">${agentImg ? `<img src="${agentImg}" class="small-icon">` : ''}${highlight(i.agent, search)}</span>
-            ${i.skill ? `<span class="tag">${highlight(i.skill, search)}</span>` : ''}
+            ${i.skill ? `<span class="tag">${skillImg ? `<img src="${skillImg}" class="small-icon">` : ''}${highlight(i.skill, search)}</span>` : ''}
             <span class="tag">${esc(i.side)}</span>
             ${tagsHtml}
           </div>
@@ -1751,20 +1767,38 @@ function onTierDrop(e, tier) {
 
 async function createNewTierList() {
   if (!isAdmin) return;
-  const name = await showPrompt('リスト名を入力（例：エージェントティア）');
+  const name = await showPrompt('リスト名を入力（例：武器ティア）');
   if (!name) return;
   const newList = {
     id: Date.now(),
     name: name.trim(),
     tiers: ['S', 'A', 'B', 'C', 'D'],
-    items: getAgents().map(a => ({ id: 'agent_' + a, name: a, image: agentImages[a] || '' }))
+    items: []  // 自動追加しない
   };
   tierLists.push(newList);
   localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
   renderTierListSelect();
   document.getElementById('tierListSelect').value = newList.id;
   loadTierList();
-  showAlert('作成しました（エージェントを自動追加）');
+  showAlert('作成しました');
+}
+
+async function deleteTierList() {
+  if (!isAdmin || !currentTierListId) return;
+  if (!(await showConfirm('このティアリストを削除しますか？'))) return;
+  tierLists = tierLists.filter(t => t.id != currentTierListId);
+  localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
+  delete userTierPlacements[currentTierListId];
+  localStorage.setItem('val_user_tier_placements', JSON.stringify(userTierPlacements));
+  renderTierListSelect();
+  if (tierLists.length) {
+    document.getElementById('tierListSelect').value = tierLists[0].id;
+    loadTierList();
+  } else {
+    document.getElementById('tierDisplay').innerHTML = '<div class="hint">ティアリストがありません</div>';
+    currentTierListId = null;
+  }
+  showAlert('削除しました');
 }
 
 async function addTierItem() {
