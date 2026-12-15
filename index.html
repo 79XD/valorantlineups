@@ -344,6 +344,10 @@ const DB_NAME = 'valorant_lineups_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'lineups';
 
+function jaSort(a, b) {
+  return String(a).localeCompare(String(b), 'ja');
+}
+
 function openDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -374,7 +378,7 @@ async function loadLineups() {
             saveAllLineups(data);
           }
         }
-        resolve(data.sort((a, b) => (b.id || 0) - (a.id || 0)));
+        resolve(data);
       };
       req.onerror = () => resolve([]);
     });
@@ -429,14 +433,14 @@ const fAgentDisplay = document.getElementById('fAgentDisplay');
 const fAgentDropdown = document.getElementById('fAgentDropdown');
 const deleteBtn = document.getElementById('deleteBtn');
 
-function getMaps() { return [...new Set([...DEFAULT_MAPS, ...customMaps])]; }
-function getAgents() { return [...new Set([...DEFAULT_AGENTS, ...customAgents])]; }
+function getMaps() { return [...new Set([...DEFAULT_MAPS, ...customMaps])].sort(jaSort); }
+function getAgents() { return [...new Set([...DEFAULT_AGENTS, ...customAgents])].sort(jaSort); }
 
 function getSkillsForAgent(agent) {
   if (!agent || typeof agent !== 'string') return [];
   const defaults = Array.isArray(DEFAULT_SKILLS[agent]) ? DEFAULT_SKILLS[agent].filter(s => !(deletedSkills[agent] || []).includes(s)) : [];
   const customs = Array.isArray(customSkills[agent]) ? customSkills[agent].filter(s => !(deletedSkills[agent] || []).includes(s)) : [];
-  return [...new Set([...defaults, ...customs])];
+  return [...new Set([...defaults, ...customs])].sort(jaSort);
 }
 
 function getSkillImageKey(agent, skill) {
@@ -480,8 +484,10 @@ function populateSelects() {
 function renderCustomLists() {
   const mapList = document.getElementById('customMapList');
   const agentList = document.getElementById('customAgentList');
+  const sortedMaps = [...customMaps].sort(jaSort);
+  const sortedAgents = [...customAgents].sort(jaSort);
   if (mapList) {
-    mapList.innerHTML = customMaps.length ? customMaps.map(m => `
+    mapList.innerHTML = sortedMaps.length ? sortedMaps.map(m => `
       <div class="custom-item">
         <span>${esc(m)}</span>
         <button class="small" style="color:#d9534f;" onclick="deleteCustomMap('${esc(m)}')">削除</button>
@@ -489,7 +495,7 @@ function renderCustomLists() {
     `).join('') : '<div class="hint">カスタムマップなし</div>';
   }
   if (agentList) {
-    agentList.innerHTML = customAgents.length ? customAgents.map(a => `
+    agentList.innerHTML = sortedAgents.length ? sortedAgents.map(a => `
       <div class="custom-item">
         <span>${esc(a)}</span>
         <button class="small" style="color:#d9534f;" onclick="deleteCustomAgent('${esc(a)}')">削除</button>
@@ -581,11 +587,11 @@ function updateSkillFilter() {
   if (agent) {
     skills = getSkillsForAgent(agent);
   } else {
-    skills = [...new Set(lineups.map(i => i.skill).filter(Boolean))];
+    skills = [...new Set(lineups.map(i => i.skill).filter(Boolean))].sort(jaSort);
   }
   const val = fSkill.value;
   fSkill.innerHTML = '<option value="">すべて</option>';
-  skills.sort().forEach(s => fSkill.add(new Option(s, s)));
+  skills.forEach(s => fSkill.add(new Option(s, s)));
   if (val && skills.includes(val)) fSkill.value = val;
   else fSkill.value = '';
 }
@@ -767,7 +773,13 @@ function render() {
     (!fSide.value || i.side === fSide.value) &&
     (!fFav.value || (fFav.value === '1' && i.isFavorite)) &&
     (!search || (i.title || '').toLowerCase().includes(search) || (i.memo || '').toLowerCase().includes(search))
-  ).sort((a, b) => (b.id || 0) - (a.id || 0));
+  ).sort((a, b) => {
+    const mapCmp = jaSort(a.map || '', b.map || '');
+    if (mapCmp !== 0) return mapCmp;
+    const agentCmp = jaSort(a.agent || '', b.agent || '');
+    if (agentCmp !== 0) return agentCmp;
+    return jaSort(a.skill || '', b.skill || '');
+  });
 
   if (!list.length) {
     grid.innerHTML = '<div class="empty">定点データがありません。<br>「＋ 定点を追加」から登録してください。</div>';
