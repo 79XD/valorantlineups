@@ -720,10 +720,39 @@ async function loadLineups() {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
       const req = store.getAll();
-      req.onsuccess = () => resolve(req.result || []);
+      req.onsuccess = () => {
+        let data = req.result || [];
+        if (data.length === 0 && DEFAULT_DATA && DEFAULT_DATA.lineups && DEFAULT_DATA.lineups.length) {
+          data = DEFAULT_DATA.lineups || [];
+          customMaps = DEFAULT_DATA.customMaps || [];
+          customAgents = DEFAULT_DATA.customAgents || [];
+          customSkills = DEFAULT_DATA.customSkills || {};
+          deletedSkills = DEFAULT_DATA.deletedSkills || {};
+          agentImages = DEFAULT_DATA.agentImages || {};
+          skillImages = DEFAULT_DATA.skillImages || {};
+          mapImages = DEFAULT_DATA.mapImages || {};
+          globalTags = DEFAULT_DATA.globalTags || [];
+          tierLists = DEFAULT_DATA.tierLists || [];
+
+          localStorage.setItem('val_custom_maps', JSON.stringify(customMaps));
+          localStorage.setItem('val_custom_agents', JSON.stringify(customAgents));
+          localStorage.setItem('val_custom_skills', JSON.stringify(customSkills));
+          localStorage.setItem('val_deleted_skills', JSON.stringify(deletedSkills));
+          localStorage.setItem('val_agent_images', JSON.stringify(agentImages));
+          localStorage.setItem('val_skill_images', JSON.stringify(skillImages));
+          localStorage.setItem('val_map_images', JSON.stringify(mapImages));
+          localStorage.setItem('val_global_tags', JSON.stringify(globalTags));
+          localStorage.setItem('val_tier_lists', JSON.stringify(tierLists));
+
+          saveAllLineups(data);
+        }
+        resolve(data);
+      };
       req.onerror = () => resolve([]);
     });
-  } catch { return JSON.parse(localStorage.getItem('val_lineups') || '[]'); }
+  } catch {
+    return JSON.parse(localStorage.getItem('val_lineups') || '[]');
+  }
 }
 
 async function saveAllLineups(data) {
@@ -1499,8 +1528,19 @@ function esc(s) {
 
 function exportData() {
   if (!isAdmin) return;
+  const exportObj = {
+    lineups: lineups || [],
+    customMaps: customMaps || [],
+    customAgents: customAgents || [],
+    customSkills: customSkills || {},
+    deletedSkills: deletedSkills || {},
+    agentImages: agentImages || {},
+    skillImages: skillImages || {},
+    mapImages: mapImages || {},
+    globalTags: globalTags || [],
+    tierLists: tierLists || []
+  };
   const a = document.createElement('a');
-  const exportObj = { lineups, customMaps, customAgents, customSkills, deletedSkills, agentImages, skillImages, mapImages, globalTags, tierLists };
   a.href = URL.createObjectURL(new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' }));
   a.download = `valorant_lineups_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
@@ -1509,8 +1549,27 @@ function exportData() {
 
 function generateShareableHTML() {
   if (!isAdmin) return;
-  const dataObj = { lineups, customMaps, customAgents, customSkills, deletedSkills, agentImages, skillImages, mapImages, globalTags, tierLists };
-  const dataStr = JSON.stringify(dataObj);
+
+  const currentData = {
+    lineups: lineups || [],
+    customMaps: customMaps || [],
+    customAgents: customAgents || [],
+    customSkills: customSkills || {},
+    deletedSkills: deletedSkills || {},
+    agentImages: agentImages || {},
+    skillImages: skillImages || {},
+    mapImages: mapImages || {},
+    globalTags: globalTags || [],
+    tierLists: tierLists || []
+  };
+
+  const dataStr = JSON.stringify(currentData, null, 2);
+  const originalScript = document.querySelector('script').innerHTML;
+  const newScript = originalScript.replace(
+    /const DEFAULT_DATA = \{[\s\S]*?\};/,
+    `const DEFAULT_DATA = ${dataStr};`
+  );
+
   const htmlContent = `<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -1524,17 +1583,17 @@ ${document.querySelector('style').innerHTML}
 <body class="dark">
 ${document.body.innerHTML.replace(/<script>[\s\S]*<\/script>/, '')}
 <script>
-const DEFAULT_DATA = ${dataStr};
-${document.querySelector('script').innerHTML.replace(/const DEFAULT_DATA = \{[\s\S]*?\};/, '')}
+${newScript}
 <\/script>
 </body>
 </html>`;
+
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([htmlContent], { type: 'text/html' }));
   a.download = `valorant_lineups_shared_${new Date().toISOString().slice(0,10)}.html`;
   a.click();
   URL.revokeObjectURL(a.href);
-  showAlert('共有用HTMLを生成しました。');
+  showAlert('共有用HTMLを生成しました（最新データが埋め込まれています）');
 }
 
 function importData(e) {
